@@ -76,6 +76,8 @@ return new class extends Migration
             $table->string('condicao_pagamento', 120)->nullable();
             $table->string('meio_pagamento', 60)->nullable(); // receipts
             $table->string('referencia_pagamento', 120)->nullable(); // receipts
+            $table->string('comprovativo_path')->nullable(); // receipts: the bank slip (borderô), on the private disk
+            $table->string('comprovativo_nome')->nullable(); // its original file name
             $table->text('notas')->nullable();
             $table->decimal('subtotal', 14, 2)->default(0);
             $table->decimal('desconto', 14, 2)->default(0);
@@ -88,6 +90,8 @@ return new class extends Migration
             $table->timestamp('emitido_em')->nullable();
             $table->timestamp('anulado_em')->nullable();
             $table->string('motivo_anulacao', 255)->nullable();
+            $table->timestamp('enviado_em')->nullable(); // last time it was emailed to the client
+            $table->string('enviado_para')->nullable();
             $table->timestamps();
             $table->unique(['conta_id', 'tipo', 'serie', 'numero']);
             $table->index(['conta_id', 'tipo', 'estado', 'data']);

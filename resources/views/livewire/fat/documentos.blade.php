@@ -19,9 +19,12 @@
     if ($tipo === FatDocumento::FATURA) {
         $tabs[] = ['id' => 'aberto', 'label' => 'Por receber', 'count' => $contagens['aberto']];
     }
+    if ($tipo === FatDocumento::RECIBO) {
+        $tabs[] = ['id' => 'sem_bordero', 'label' => 'Sem borderô', 'count' => $contagens['sem_bordero']];
+    }
     $tabs[] = ['id' => 'anulado', 'label' => 'Anulados', 'count' => $contagens['anulado']];
 @endphp
-<div class="pilha">
+<div class="pilha fat-pagina">
     <x-ui.page-header :eyebrow="$contagens['todos'].' '.mb_strtolower($contagens['todos'] === 1 ? $singular : $plural)" :title="$plural">
         <x-slot:actions>
             <a class="btn btn--primary btn--md" href="{{ $novaRota }}" wire:navigate><x-ui.icon name="plus" size="15" class="btn__icon" /> {{ $novoTexto }}</a>
@@ -34,7 +37,7 @@
     </div>
 
     <x-ui.card :padding="0">
-        <x-ui.data-table
+        <x-ui.data-table class="tabela-cartoes"
             :columns="[
                 ['header' => 'Documento'], ['header' => 'Data'], ['header' => 'Cliente'],
                 ['header' => 'Total', 'align' => 'right'], ['header' => 'Situação'], ['header' => ''],

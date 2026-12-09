@@ -1,7 +1,7 @@
 @php
     $fmt = fn ($v) => number_format((float) $v, 2, ',', '.');
 @endphp
-<div class="pilha">
+<div class="pilha fat-pagina">
     <x-ui.page-header :eyebrow="$total.' '.($total === 1 ? 'serviço' : 'serviços')" title="Serviços">
         <x-slot:actions>
             <x-ui.button variant="primary" icon="plus" wire:click="novo">Novo serviço</x-ui.button>
@@ -13,17 +13,17 @@
     </div>
 
     <x-ui.card :padding="0">
-        <x-ui.data-table
+        <x-ui.data-table class="tabela-cartoes"
             :columns="[['header' => 'Código'], ['header' => 'Descrição'], ['header' => 'Un'], ['header' => 'Preço ('.$moeda.')', 'align' => 'right'], ['header' => 'IVA %', 'align' => 'right']]"
             :empty="$artigos->isEmpty()"
         >
             @foreach($artigos as $a)
                 <tr data-clickable wire:key="art-{{ $a->id }}" wire:click="editar({{ $a->id }})" style="{{ $a->activo ? '' : 'opacity:.55' }}">
-                    <td><span class="num" style="font-size:var(--text-xs)">{{ $a->codigo ?: '—' }}</span></td>
-                    <td><span style="color:var(--text-strong)">{{ $a->descricao }}{{ $a->activo ? '' : ' (desactivado)' }}</span></td>
-                    <td>{{ $a->unidade }}</td>
-                    <td class="u-text-right"><span class="num" style="color:var(--text-strong)">{{ $fmt($a->preco) }}</span></td>
-                    <td class="u-text-right"><span class="num">{{ rtrim(rtrim(number_format((float) $a->taxa_iva, 2, ',', '.'), '0'), ',') }}</span></td>
+                    <td data-rotulo="Código"><span class="num" style="font-size:var(--text-xs)">{{ $a->codigo ?: '—' }}</span></td>
+                    <td data-rotulo="Descrição"><span style="color:var(--text-strong)">{{ $a->descricao }}{{ $a->activo ? '' : ' (desactivado)' }}</span></td>
+                    <td data-rotulo="Unidade">{{ $a->unidade }}</td>
+                    <td data-rotulo="Preço" class="u-text-right"><span class="num" style="color:var(--text-strong)">{{ $fmt($a->preco) }}</span></td>
+                    <td data-rotulo="IVA %" class="u-text-right"><span class="num">{{ rtrim(rtrim(number_format((float) $a->taxa_iva, 2, ',', '.'), '0'), ',') }}</span></td>
                 </tr>
             @endforeach
             <x-slot:emptyState>

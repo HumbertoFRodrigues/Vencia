@@ -40,4 +40,10 @@
     .frase { margin: 16px 0 12px 0; font-size: 10px; line-height: 1.5; }
     .recebido td { padding: 4px 0; }
     .recebido .grande td { border-top: 2px solid #111418; font-size: 14px; font-weight: bold; padding-top: 7px; }
+    @if($previa)
+        html { background: #e9ebef; }
+        body { max-width: 794px; min-height: 1000px; margin: 12px auto; padding: 40px 44px 46px 44px; background: #fff; box-shadow: 0 1px 6px rgba(0, 0, 0, .18); font-size: 11px; }
+        .marca { position: absolute; top: 380px; left: 0; }
+        @media (max-width: 700px) { body { margin: 0; padding: 20px 16px; box-shadow: none; min-height: 0; } .topo td, .fundo td { display: block; width: auto !important; padding: 0 0 12px 0 !important; } .topo .destinatario { padding-top: 6px !important; } .campos td { display: inline-block; width: 46%; } .linhas { font-size: 10px; } }
+    @endif
 </style>

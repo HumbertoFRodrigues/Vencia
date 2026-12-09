@@ -1,7 +1,7 @@
 @php
     $fmt = fn ($v) => number_format((float) $v, 2, ',', '.');
 @endphp
-<div class="pilha">
+<div class="pilha fat-pagina">
     <x-ui.page-header :eyebrow="$total.' '.($total === 1 ? 'cliente' : 'clientes')" title="Clientes">
         <x-slot:actions>
             <x-ui.button variant="primary" icon="plus" wire:click="novo">Novo cliente</x-ui.button>
@@ -13,7 +13,7 @@
     </div>
 
     <x-ui.card :padding="0">
-        <x-ui.data-table
+        <x-ui.data-table class="tabela-cartoes"
             :columns="[['header' => 'Cliente'], ['header' => 'NUIT'], ['header' => 'Contacto'], ['header' => 'Faturas', 'align' => 'right'], ['header' => 'Por receber (MT)', 'align' => 'right'], ['header' => '']]"
             :empty="$clientes->isEmpty()"
         >
@@ -22,17 +22,17 @@
                     $deve = (float) ($emAberto[$cl->id] ?? 0);
                 @endphp
                 <tr data-clickable wire:key="cl-{{ $cl->id }}" wire:click="editar({{ $cl->id }})" style="{{ $cl->activo ? '' : 'opacity:.55' }}">
-                    <td>
+                    <td data-rotulo="Cliente">
                         <span style="display:flex;flex-direction:column;min-width:0">
                             <span style="color:var(--text-strong);font-weight:var(--weight-medium)">{{ $cl->nome }}{{ $cl->activo ? '' : ' (desactivado)' }}</span>
                             @if($cl->morada)<span style="font-size:var(--text-xs);color:var(--text-muted)">{{ \Illuminate\Support\Str::limit(preg_replace('/\s*\R\s*/', ', ', $cl->morada), 70) }}</span>@endif
                         </span>
                     </td>
-                    <td><span class="num" style="font-size:var(--text-xs)">{{ $cl->nuit ?: '—' }}</span></td>
-                    <td><span style="font-size:var(--text-xs);color:var(--text-muted)">{{ $cl->email ?: ($cl->telefone ?: '—') }}</span></td>
-                    <td class="u-text-right"><span class="num">{{ $cl->n_faturas }}</span></td>
-                    <td class="u-text-right"><span class="num" style="{{ $deve > 0 ? 'color:var(--text-strong)' : 'color:var(--text-faint)' }}">{{ $deve > 0 ? $fmt($deve) : '—' }}</span></td>
-                    <td class="u-text-right" onclick="event.stopPropagation()" style="white-space:nowrap">
+                    <td data-rotulo="NUIT"><span class="num" style="font-size:var(--text-xs)">{{ $cl->nuit ?: '—' }}</span></td>
+                    <td data-rotulo="Contacto"><span style="font-size:var(--text-xs);color:var(--text-muted)">{{ $cl->email ?: ($cl->telefone ?: '—') }}</span></td>
+                    <td data-rotulo="Faturas" class="u-text-right"><span class="num">{{ $cl->n_faturas }}</span></td>
+                    <td data-rotulo="Por receber (MT)" class="u-text-right"><span class="num" style="{{ $deve > 0 ? 'color:var(--text-strong)' : 'color:var(--text-faint)' }}">{{ $deve > 0 ? $fmt($deve) : '—' }}</span></td>
+                    <td data-rotulo="" class="u-text-right" onclick="event.stopPropagation()" style="white-space:nowrap">
                         <a class="icon-btn icon-btn--ghost icon-btn--sm" href="{{ route('fat.faturas.nova', ['cliente' => $cl->id]) }}" wire:navigate title="Nova fatura para este cliente" aria-label="Nova fatura para {{ $cl->nome }}"><x-ui.icon name="plus" size="15" /></a>
                         <a class="icon-btn icon-btn--ghost icon-btn--sm" href="{{ route('fat.clientes.extrato', $cl) }}" target="_blank" rel="noopener" title="Extrato de valores em aberto (PDF)" aria-label="Extrato de {{ $cl->nome }}"><x-ui.icon name="file-text" size="15" /></a>
                     </td>

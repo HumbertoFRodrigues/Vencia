@@ -212,3 +212,42 @@ a.auth-card__brand { text-decoration: none; }
 .fat-resumo__nota { font-size: var(--text-xs); color: var(--text-muted); min-height: 18px; }
 @media (max-width: 900px) { .fat-resumo { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fat-resumo__item--largo { grid-column: 1 / -1; } }
 @media (max-width: 420px) { .fat-resumo { grid-template-columns: 1fr; } }
+
+/* Preview of a document inside a dialog: the page itself is an iframe of the PDF's own template. */
+.fat-previa .dialog-panel__body { padding: 0; }
+.fat-previa__folha { display: block; width: 100%; height: 68vh; border: 0; background: #e9ebef; }
+.fat-previa.dialog-scrim { padding-top: 4vh; padding-bottom: 4vh; }
+.fat-previa .dialog-panel { max-height: 92vh; }
+@media (max-width: 700px) { .fat-previa.dialog-scrim { padding: 0; } .fat-previa .dialog-panel { width: 100% !important; max-height: 100vh; height: 100vh; border-radius: 0; } .fat-previa__folha { height: 100%; flex: 1; } .fat-previa .dialog-panel__body { flex: 1; display: flex; } }
+
+/* The bank slip of a receipt, the file input of a new receipt, and small markers. */
+.fat-bordero { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.fat-ficheiro { width: 100%; font-size: var(--text-sm); color: var(--text-body); padding: 8px 10px; border: 1px dashed var(--border-default, var(--border-subtle)); border-radius: var(--radius-sm); background: var(--surface-card); }
+.fat-ponto { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
+.fat-ponto--ok { background: var(--money-in); }
+.fat-ponto--falta { background: var(--status-due-fg); }
+.fat-recibo-ref { display: inline-block; margin-right: 10px; font-size: var(--text-xs); color: var(--text-link); white-space: nowrap; }
+.fat-progresso { height: 8px; border-radius: 99px; background: var(--surface-sunken); overflow: hidden; }
+.fat-progresso > span { display: block; height: 100%; background: var(--money-in); border-radius: inherit; }
+
+/* Tables as cards on a phone: each row becomes a block, each cell a "label  value" line (the label
+   comes from data-rotulo). Add class="tabela-cartoes" to the x-ui.data-table. */
+@media (max-width: 760px) {
+  .tabela-cartoes thead { display: none; }
+  .tabela-cartoes, .tabela-cartoes tbody, .tabela-cartoes tr, .tabela-cartoes td { display: block; width: 100%; }
+  .tabela-cartoes tr { padding: 10px 14px; border-bottom: 1px solid var(--border-subtle); }
+  .tabela-cartoes tr:last-child { border-bottom: 0; }
+  .tabela-cartoes td { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 3px 0 !important; border: 0 !important; text-align: right; min-height: 0; white-space: normal; }
+  .tabela-cartoes td::before { content: attr(data-rotulo); flex: 0 0 auto; font-size: var(--text-xs); color: var(--text-muted); text-align: left; }
+  .tabela-cartoes td[data-rotulo=""]::before, .tabela-cartoes td:not([data-rotulo])::before { content: none; }
+  .tabela-cartoes td:first-child { font-size: var(--text-body-size, 15px); padding-bottom: 5px !important; }
+  .tabela-cartoes td > span, .tabela-cartoes td > a { min-width: 0; }
+  .tabela-cartoes td[colspan] { display: block; text-align: left; }
+}
+/* Page actions wrap and fill the width on a phone instead of overflowing. */
+@media (max-width: 640px) {
+  .fat-pagina .page-header__actions { width: 100%; display: flex; flex-wrap: wrap; gap: 8px; }
+  .fat-pagina .page-header__actions > .btn { flex: 1 1 auto; justify-content: center; }
+  .fat-barra-total { position: static; }
+  .fat-barra-total > .btn { width: 100%; justify-content: center; }
+}

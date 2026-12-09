@@ -122,6 +122,7 @@ class AppServiceProvider extends ServiceProvider
                     ['grupo' => 'Dia a dia', 'id' => 'fat-proformas', 'label' => 'Pro formas', 'icon' => 'file-spreadsheet', 'route' => 'fat.proformas'],
                     ['grupo' => 'Dia a dia', 'id' => 'fat-recibos', 'label' => 'Recibos', 'icon' => 'receipt', 'route' => 'fat.recibos'],
                     ['grupo' => 'Dia a dia', 'id' => 'fat-em-aberto', 'label' => 'Por receber', 'icon' => 'hand-coins', 'route' => 'fat.em-aberto'],
+                    ['grupo' => 'Dia a dia', 'id' => 'fat-conciliacao', 'label' => 'Conciliação', 'icon' => 'circle-check', 'route' => 'fat.conciliacao'],
                     ['grupo' => 'Cadastros', 'id' => 'fat-clientes', 'label' => 'Clientes', 'icon' => 'users', 'route' => 'fat.clientes'],
                     ['grupo' => 'Cadastros', 'id' => 'fat-artigos', 'label' => 'Serviços', 'icon' => 'package', 'route' => 'fat.artigos'],
                     ['grupo' => 'A tua empresa', 'id' => 'equipa', 'label' => 'Equipa', 'icon' => 'user-plus', 'route' => 'conta.equipa', 'can' => 'gerir-conta'],

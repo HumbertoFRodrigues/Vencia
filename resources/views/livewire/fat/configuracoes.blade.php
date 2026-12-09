@@ -4,7 +4,7 @@
 
     $logoActual = ($empresa['logo_path'] ?? null) ? Storage::disk('public')->url($empresa['logo_path']) : null;
 @endphp
-<div class="pilha">
+<div class="pilha fat-pagina">
     <x-ui.page-header :eyebrow="\App\Support\ContaActual::get()?->nome" title="Configurações" />
 
     <div class="grelha-2 grelha-2--colunas">
@@ -14,7 +14,7 @@
                     <x-ui.input label="Nome da empresa" wire:model="nome" :error="$errors->first('nome')" />
                     <div class="grelha-campos">
                         <x-ui.input label="NUIT" wire:model="nuit" inputmode="numeric" :error="$errors->first('nuit')" />
-                        <x-ui.input label="Email (interno)" type="email" wire:model="email" hint="Para avisos da Vencia; não é impresso." :error="$errors->first('email')" />
+                        <x-ui.input label="Email da empresa" type="email" wire:model="email" hint="Quando um documento é enviado por email, as respostas do cliente chegam aqui." :error="$errors->first('email')" />
                     </div>
                     <x-ui.textarea label="Morada" wire:model="morada" rows="3" hint="Uma linha por cada linha, como deve sair no documento." :error="$errors->first('morada')"></x-ui.textarea>
                     <x-ui.textarea label="Contactos" wire:model="contactos" rows="2" placeholder="email@empresa.co.mz&#10;Contacto: +258 84 000 0000" hint="Email e telefones que os clientes vêem no documento." :error="$errors->first('contactos')"></x-ui.textarea>

@@ -54,10 +54,15 @@ Feita em Dezembro de 2026 para uma empresa que ficou sem o programa de faturaç�
 - **Moedas:** o documento tem moeda e câmbio para meticais; o PDF mostra o total nas duas. Um recibo pode ser noutra moeda: abate a fatura pelo equivalente em meticais ao câmbio da fatura, e pagar exactamente o que falta fecha a fatura ao cêntimo.
 - **IVA:** por linha (16 % por omissão, 0 com motivo de isenção), somado por taxa no quadro de impostos.
 - **PDF:** em português ou inglês (Configurações → Documentos), com logótipo, NUIT, morada, contactos e dados bancários da conta; vias original/duplicado; marca de água em rascunhos e anulados.
+- **Borderô:** cada recibo pode guardar o talão ou comprovativo do banco (imagem ou PDF até 4 MB, no disco privado `storage/app/private/fat/<conta>/comprovativos`), ao registar o recebimento ou mais tarde. Só os membros da conta o abrem.
+- **Conciliação:** faturas emitidas de um ano/mês/cliente com faturado, recebido (o dinheiro de cada recibo) e em falta, separadas em pagas, parciais, por receber e vencidas, com os recibos de cada uma, aviso de recibos sem borderô e exportação CSV.
+- **Pré-visualização:** o documento vê-se no ecrã a partir do mesmo molde do PDF (`FatPdf::html`), também antes de emitir (o rascunho é guardado, sem número).
+- **Envio por email (beta):** um documento emitido segue em PDF para o email do cliente, com o nome da empresa e as respostas a irem para o email da empresa. Sai pelo envio da plataforma (não pelo servidor de email da empresa), no máximo 40 por hora por conta.
+- **Telemóvel:** as tabelas destas páginas viram cartões (`.tabela-cartoes` + `data-rotulo` em cada célula).
 - **Numeração:** Configurações → Numeração permite continuar a sequência de outro programa (só para a frente).
 - **Papéis:** todos os membros criam e emitem; só Dono e Gestor anulam e mexem nas Configurações.
 - **Totais no ecrã:** calculados no browser enquanto se escreve (`window.venciaNumeros`); o servidor recalcula ao guardar e ao emitir, e é esse o valor que fica.
-- **Por fazer:** nota de crédito, valor por extenso no recibo, envio do PDF por email ao cliente, exportar a lista de documentos, incluir estes dados na exportação da conta.
+- **Por fazer:** nota de crédito, valor por extenso no recibo, enviar a partir do servidor de email da própria empresa, incluir estes dados na exportação da conta.
 - **Atenção legal:** quem usa confirma com o contabilista o que a Autoridade Tributária exige para faturação por computador (autorização, menções obrigatórias). A Vencia não é um programa certificado.
 
 ## Por fazer quando voltar
@@ -68,4 +73,4 @@ Feita em Dezembro de 2026 para uma empresa que ficou sem o programa de faturaç�
 - Ideias não feitas: link copiável nos convites de equipa; editor de imagens do site em Administração (hoje trocam-se ficheiros em `public/assets/inicio/`); pagamento automático e-Mola.
 
 ## Testes
-`php artisan test` (200 testes, inclui isolamento entre contas, segurança e as regras de faturação). `vendor/bin/pint` para o estilo. O CI no GitHub corre os dois em PHP 8.4 e 8.5.
+`php artisan test` (207 testes, inclui isolamento entre contas, segurança e as regras de faturação). `vendor/bin/pint` para o estilo. O CI no GitHub corre os dois em PHP 8.4 e 8.5.

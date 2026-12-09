@@ -4,7 +4,7 @@
 
     $fmt = fn ($v) => number_format((float) $v, 2, ',', '.');
 @endphp
-<div class="pilha">
+<div class="pilha fat-pagina">
     <x-ui.page-header :eyebrow="$nFaturas.' '.($nFaturas === 1 ? 'fatura em aberto' : 'faturas em aberto')" title="Por receber">
         <x-slot:actions>
             <a class="btn btn--primary btn--md" href="{{ route('fat.recibos.novo') }}" wire:navigate><x-ui.icon name="receipt" size="15" class="btn__icon" /> Registar recebimento</a>
@@ -25,19 +25,19 @@
                     <a class="btn btn--secondary btn--sm" href="{{ route('fat.recibos.novo', ['cliente' => $g['clienteId']]) }}" wire:navigate><x-ui.icon name="receipt" size="15" class="btn__icon" /> Receber</a>
                 </span>
             </x-slot:action>
-            <x-ui.data-table :columns="[['header' => 'Fatura'], ['header' => 'Data'], ['header' => 'Vencimento'], ['header' => 'Total', 'align' => 'right'], ['header' => 'Falta receber', 'align' => 'right'], ['header' => 'Situação']]">
+            <x-ui.data-table class="tabela-cartoes" :columns="[['header' => 'Fatura'], ['header' => 'Data'], ['header' => 'Vencimento'], ['header' => 'Total', 'align' => 'right'], ['header' => 'Falta receber', 'align' => 'right'], ['header' => 'Situação']]">
                 @foreach($g['faturas'] as $f)
                     @php
                         [$rotulo, $tom] = FatDocumento::SITUACOES[$f->situacao()];
                         $mf = FatPdf::moeda($f->moeda);
                     @endphp
                     <tr data-clickable wire:key="ab-{{ $f->id }}" onclick="Livewire.navigate('{{ route('fat.documentos.ver', $f) }}')">
-                        <td><span class="num" style="color:var(--text-strong);font-weight:var(--weight-medium)">{{ $f->referencia() }}</span></td>
-                        <td><span class="num" style="font-size:var(--text-xs)">{{ $f->data->format('d/m/Y') }}</span></td>
-                        <td><span class="num" style="font-size:var(--text-xs)">{{ $f->vencimento?->format('d/m/Y') ?? '—' }}</span></td>
-                        <td class="u-text-right"><span class="num">{{ $fmt($f->total) }} {{ $mf }}</span></td>
-                        <td class="u-text-right"><span class="num" style="color:var(--text-strong)">{{ $fmt($f->emAberto()) }} {{ $mf }}</span></td>
-                        <td><x-ui.tag :tone="$tom">{{ $rotulo }}</x-ui.tag></td>
+                        <td data-rotulo="Fatura"><span class="num" style="color:var(--text-strong);font-weight:var(--weight-medium)">{{ $f->referencia() }}</span></td>
+                        <td data-rotulo="Data"><span class="num" style="font-size:var(--text-xs)">{{ $f->data->format('d/m/Y') }}</span></td>
+                        <td data-rotulo="Vencimento"><span class="num" style="font-size:var(--text-xs)">{{ $f->vencimento?->format('d/m/Y') ?? '—' }}</span></td>
+                        <td data-rotulo="Total" class="u-text-right"><span class="num">{{ $fmt($f->total) }} {{ $mf }}</span></td>
+                        <td data-rotulo="Falta receber" class="u-text-right"><span class="num" style="color:var(--text-strong)">{{ $fmt($f->emAberto()) }} {{ $mf }}</span></td>
+                        <td data-rotulo="Situação"><x-ui.tag :tone="$tom">{{ $rotulo }}</x-ui.tag></td>
                     </tr>
                 @endforeach
             </x-ui.data-table>

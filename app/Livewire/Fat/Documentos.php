@@ -33,7 +33,7 @@ class Documentos extends Component
 
     public function setTab(string $tab): void
     {
-        $this->tab = in_array($tab, ['todos', 'rascunho', 'aberto', 'emitido', 'anulado'], true) ? $tab : 'todos';
+        $this->tab = in_array($tab, ['todos', 'rascunho', 'aberto', 'emitido', 'anulado', 'sem_bordero'], true) ? $tab : 'todos';
         $this->resetPage();
     }
 
@@ -55,6 +55,7 @@ class Documentos extends Component
             ->when($this->tab === 'rascunho', fn (Builder $q) => $q->where('estado', FatDocumento::RASCUNHO))
             ->when($this->tab === 'emitido', fn (Builder $q) => $q->where('estado', FatDocumento::EMITIDO))
             ->when($this->tab === 'anulado', fn (Builder $q) => $q->where('estado', FatDocumento::ANULADO))
+            ->when($this->tab === 'sem_bordero', fn (Builder $q) => $q->where('estado', FatDocumento::EMITIDO)->whereNull('comprovativo_path'))
             ->when($this->tab === 'aberto', fn (Builder $q) => $q->where('estado', FatDocumento::EMITIDO)->whereColumn('liquidado', '<', 'total'))
             ->when($termo !== '', fn (Builder $q) => $q->where(function (Builder $w) use ($termo): void {
                 $w->where('cliente_nome', 'like', '%'.$termo.'%')
@@ -75,6 +76,7 @@ class Documentos extends Component
                 'rascunho' => $this->base()->where('estado', FatDocumento::RASCUNHO)->count(),
                 'aberto' => $this->base()->where('estado', FatDocumento::EMITIDO)->whereColumn('liquidado', '<', 'total')->count(),
                 'anulado' => $this->base()->where('estado', FatDocumento::ANULADO)->count(),
+                'sem_bordero' => $this->base()->where('estado', FatDocumento::EMITIDO)->whereNull('comprovativo_path')->count(),
             ],
         ])->title(FatDocumento::TIPOS[$this->tipo][1]);
     }

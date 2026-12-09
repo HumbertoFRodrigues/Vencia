@@ -2,15 +2,23 @@
 
 namespace App\Services;
 
+use App\Mail\FatDocumentoMail;
 use App\Models\Configuracao;
 use App\Models\FatArtigo;
 use App\Models\FatCliente;
 use App\Models\FatDocumento;
 use App\Models\FatLiquidacao;
 use App\Models\FatSerie;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use RuntimeException;
+use Throwable;
 
 /**
  * The rules of invoicing for a "faturacao" conta: totals, drafts, issuing
@@ -395,6 +403,74 @@ class FatDocumentos
 
             return $recibo;
         });
+    }
+
+    /**
+     * Emails an issued document to the client with its PDF attached (beta).
+     * It leaves through the platform's sending, under the company's name and
+     * with replies going to the company's own email.
+     */
+    public function enviarPorEmail(FatDocumento $doc, string $para, string $assunto, string $mensagem): void
+    {
+        if (! $doc->emitido()) {
+            throw new RuntimeException('Só um documento emitido pode ser enviado.');
+        }
+        if (! Configuracao::envioDisponivel()) {
+            throw new RuntimeException('O envio de email ainda não está configurado na plataforma.');
+        }
+
+        $chave = 'fat-envios:'.$doc->conta_id;
+        if (RateLimiter::tooManyAttempts($chave, 40)) {
+            throw new RuntimeException('Foram enviados muitos emails na última hora. Tenta de novo daqui a '.ceil(RateLimiter::availableIn($chave) / 60).' minutos.');
+        }
+
+        $pdf = app(FatPdf::class);
+        $textos = $pdf->textosDoEmail($doc);
+
+        try {
+            Configuracao::aplicarSmtpEmTempoDeExecucao();
+            Mail::to($para)->send(new FatDocumentoMail($doc, $assunto, $mensagem, $textos['titulo'], $textos['resumo'], $pdf->documento($doc)));
+        } catch (Throwable $e) {
+            Log::error('Falha ao enviar '.$doc->referencia().' por email: '.$e->getMessage());
+
+            throw new RuntimeException('O email não saiu: '.Str::limit($e->getMessage(), 160));
+        }
+
+        RateLimiter::hit($chave, 3600);
+        $doc->forceFill(['enviado_em' => Carbon::now(), 'enviado_para' => mb_substr($para, 0, 255)])->save();
+    }
+
+    /**
+     * Keeps the bank slip (borderô) that proves a receipt's payment, on the
+     * private disk: it is only ever served through FatPdfController to the
+     * conta's own members. Replaces a previous one. Attaching it later does
+     * not change the receipt itself.
+     */
+    public function guardarComprovativo(FatDocumento $recibo, UploadedFile $ficheiro): void
+    {
+        if ($recibo->tipo !== FatDocumento::RECIBO) {
+            throw new RuntimeException('O borderô guarda-se num recibo.');
+        }
+
+        $antigo = $recibo->comprovativo_path;
+        $caminho = $ficheiro->store('fat/'.$recibo->conta_id.'/comprovativos', 'local');
+
+        $recibo->forceFill([
+            'comprovativo_path' => $caminho,
+            'comprovativo_nome' => mb_substr($ficheiro->getClientOriginalName() ?: basename($caminho), 0, 200),
+        ])->save();
+
+        if ($antigo && $antigo !== $caminho) {
+            Storage::disk('local')->delete($antigo);
+        }
+    }
+
+    public function removerComprovativo(FatDocumento $recibo): void
+    {
+        if ($recibo->comprovativo_path) {
+            Storage::disk('local')->delete($recibo->comprovativo_path);
+            $recibo->forceFill(['comprovativo_path' => null, 'comprovativo_nome' => null])->save();
+        }
     }
 
     /**

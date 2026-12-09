@@ -6,6 +6,7 @@ use App\Models\FatCliente;
 use App\Models\FatDocumento;
 use App\Services\FatPdf;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -26,6 +27,26 @@ class FatPdfController extends Controller
     public function extrato(Request $request, FatCliente $cliente): Response
     {
         return $this->pdf(app(FatPdf::class)->extrato($cliente), 'extrato-'.Str::slug($cliente->nome).'.pdf', $request);
+    }
+
+    /** The document as a web page (same template as the PDF), shown inside the preview dialog. */
+    public function previa(Request $request, FatDocumento $documento): Response
+    {
+        return response(app(FatPdf::class)->html($documento, (string) $request->query('via', 'original')), 200, [
+            'Content-Type' => 'text/html; charset=UTF-8',
+            'Cache-Control' => 'no-store',
+        ]);
+    }
+
+    /** The bank slip kept with a receipt: opened in the browser, or 404 when there is none. */
+    public function comprovativo(FatDocumento $documento): Response
+    {
+        abort_unless($documento->temComprovativo() && Storage::disk('local')->exists($documento->comprovativo_path), 404);
+
+        return response()->file(Storage::disk('local')->path($documento->comprovativo_path), [
+            'Content-Disposition' => 'inline; filename="'.str_replace('"', '', (string) $documento->comprovativo_nome).'"',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     private function pdf(string $bytes, string $nome, Request $request): Response

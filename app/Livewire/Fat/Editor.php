@@ -6,6 +6,7 @@ use App\Models\FatArtigo;
 use App\Models\FatCliente;
 use App\Models\FatDocumento;
 use App\Services\FatDocumentos;
+use App\Services\FatPdf;
 use App\Support\ContaActual;
 use App\Support\Valor;
 use Illuminate\Support\Carbon;
@@ -15,6 +16,8 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
 use RuntimeException;
 
 /**
@@ -25,6 +28,11 @@ use RuntimeException;
 #[Layout('layouts.app')]
 class Editor extends Component
 {
+    use WithFileUploads;
+
+    /** A bank slip chosen on an issued receipt's page: saved as soon as it finishes uploading. @var TemporaryUploadedFile|null */
+    public $novoComprovativo = null;
+
     #[Locked]
     public ?int $docId = null;
 
@@ -62,6 +70,21 @@ class Editor extends Component
     public string $novoClienteMorada = '';
 
     public bool $dialogoAnular = false;
+
+    /** The preview dialog; $previaVersao changes on every open so the frame reloads. */
+    public bool $dialogoPrevia = false;
+
+    public int $previaVersao = 0;
+
+    public bool $dialogoEmail = false;
+
+    public string $emailPara = '';
+
+    public string $emailAssunto = '';
+
+    public string $emailMensagem = '';
+
+    public bool $emailGuardarNoCliente = true;
 
     public string $motivoAnulacao = '';
 
@@ -332,6 +355,87 @@ class Editor extends Component
         $this->motivoAnulacao = '';
         unset($this->documento, $this->editavel);
         $this->dispatch('toast', title: 'Documento anulado', body: $doc->referencia().'. O número fica registado e não volta a ser usado.', tone: 'success');
+    }
+
+    /**
+     * Shows the document as it will come out. A draft is saved first (it
+     * gets no number), so what is shown is exactly what is on the form.
+     */
+    public function preVisualizar(): void
+    {
+        if ($this->editavel && ! $this->gravar()) {
+            return;
+        }
+
+        $this->previaVersao = time();
+        $this->dialogoPrevia = true;
+    }
+
+    public function abrirEmail(): void
+    {
+        $doc = $this->documento;
+        abort_unless($doc && $doc->emitido(), 403);
+
+        $textos = app(FatPdf::class)->textosDoEmail($doc);
+        $this->resetErrorBag();
+        $this->emailPara = (string) ($doc->cliente?->email ?: $doc->enviado_para);
+        $this->emailAssunto = $textos['assunto'];
+        $this->emailMensagem = $textos['mensagem'];
+        $this->emailGuardarNoCliente = blank($doc->cliente?->email);
+        $this->dialogoEmail = true;
+    }
+
+    public function enviarEmail(): void
+    {
+        $doc = $this->documento;
+        abort_unless($doc && $doc->emitido(), 403);
+        $this->resetErrorBag();
+
+        $dados = $this->validate([
+            'emailPara' => ['required', 'email', 'max:255'],
+            'emailAssunto' => ['required', 'string', 'max:200'],
+            'emailMensagem' => ['required', 'string', 'max:5000'],
+        ], [], ['emailPara' => 'email do cliente', 'emailAssunto' => 'assunto', 'emailMensagem' => 'mensagem']);
+
+        try {
+            app(FatDocumentos::class)->enviarPorEmail($doc, $dados['emailPara'], $dados['emailAssunto'], $dados['emailMensagem']);
+        } catch (RuntimeException $e) {
+            $this->addError('emailPara', $e->getMessage());
+
+            return;
+        }
+
+        if ($this->emailGuardarNoCliente && $doc->cliente && blank($doc->cliente->email)) {
+            $doc->cliente->update(['email' => $dados['emailPara']]);
+        }
+
+        $this->dialogoEmail = false;
+        unset($this->documento);
+        $this->dispatch('toast', title: 'Email enviado', body: $doc->referencia().' para '.$dados['emailPara'].'. Se o cliente não o vir, peça-lhe para ver o Spam.', tone: 'success');
+    }
+
+    public function updatedNovoComprovativo(): void
+    {
+        $doc = $this->documento;
+        abort_unless($doc && $doc->tipo === FatDocumento::RECIBO && ! $doc->rascunho(), 403);
+
+        $this->validate(['novoComprovativo' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:4096']], [], ['novoComprovativo' => 'borderô']);
+
+        app(FatDocumentos::class)->guardarComprovativo($doc, $this->novoComprovativo);
+        $this->novoComprovativo = null;
+        unset($this->documento);
+        $this->dispatch('toast', title: 'Borderô guardado', body: 'Fica junto do '.$doc->referencia().'.', tone: 'success');
+    }
+
+    public function removerComprovativo(): void
+    {
+        Gate::authorize('gerir-negocio');
+        $doc = $this->documento;
+        abort_unless($doc && $doc->tipo === FatDocumento::RECIBO, 403);
+
+        app(FatDocumentos::class)->removerComprovativo($doc);
+        unset($this->documento);
+        $this->dispatch('toast', title: 'Borderô removido', tone: 'success');
     }
 
     /** A new draft with the same content; $paraFatura turns a pro forma into an invoice draft. */

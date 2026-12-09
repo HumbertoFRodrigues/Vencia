@@ -130,6 +130,7 @@ class DadosDaConta
         });
 
         Storage::disk('public')->deleteDirectory('contas/'.$conta->id);
+        Storage::disk('local')->deleteDirectory('fat/'.$conta->id);
         foreach ($faturas as $faturaId) {
             Storage::disk('local')->deleteDirectory('faturas/'.$faturaId);
         }

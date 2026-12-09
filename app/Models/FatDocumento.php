@@ -51,7 +51,7 @@ class FatDocumento extends Model
     protected $attributes = ['estado' => self::RASCUNHO, 'moeda' => 'MZN', 'cambio' => 1];
 
     protected $casts = [
-        'data' => 'date', 'vencimento' => 'date', 'emitido_em' => 'datetime', 'anulado_em' => 'datetime',
+        'data' => 'date', 'vencimento' => 'date', 'emitido_em' => 'datetime', 'anulado_em' => 'datetime', 'enviado_em' => 'datetime',
         'cambio' => 'decimal:4', 'subtotal' => 'decimal:2', 'desconto' => 'decimal:2', 'iva' => 'decimal:2',
         'total' => 'decimal:2', 'total_mzn' => 'decimal:2', 'liquidado' => 'decimal:2',
         'serie' => 'integer', 'numero' => 'integer',
@@ -87,6 +87,12 @@ class FatDocumento extends Model
     public function origem(): BelongsTo
     {
         return $this->belongsTo(self::class, 'origem_id');
+    }
+
+    /** A receipt with its bank slip (borderô) on file. */
+    public function temComprovativo(): bool
+    {
+        return filled($this->comprovativo_path);
     }
 
     public function rascunho(): bool

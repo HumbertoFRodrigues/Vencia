@@ -33,6 +33,7 @@ use App\Livewire\Conta\Plano as ContaPlano;
 use App\Livewire\Dashboard;
 use App\Livewire\Fat\Artigos as FatArtigos;
 use App\Livewire\Fat\Clientes as FatClientes;
+use App\Livewire\Fat\Conciliacao as FatConciliacao;
 use App\Livewire\Fat\Configuracoes as FatConfiguracoes;
 use App\Livewire\Fat\Documentos as FatDocumentosLista;
 use App\Livewire\Fat\Editor as FatEditor;
@@ -161,6 +162,9 @@ Route::middleware(['auth', 'verified', DefinirConta::class, AreaDaConta::class.'
 
     Route::get('/documentos/{documento}', FatEditor::class)->name('documentos.ver');
     Route::get('/documentos/{documento}/pdf', [FatPdfController::class, 'documento'])->name('documentos.pdf');
+    Route::get('/documentos/{documento}/ver', [FatPdfController::class, 'previa'])->name('documentos.previa');
+    Route::get('/documentos/{documento}/bordero', [FatPdfController::class, 'comprovativo'])->name('documentos.bordero');
+    Route::get('/conciliacao', FatConciliacao::class)->name('conciliacao');
 
     Route::get('/clientes', FatClientes::class)->name('clientes');
     Route::get('/clientes/{cliente}/extrato', [FatPdfController::class, 'extrato'])->name('clientes.extrato');

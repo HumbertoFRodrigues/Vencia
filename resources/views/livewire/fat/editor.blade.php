@@ -13,19 +13,24 @@
     $nomeTipo = FatDocumento::TIPOS[$tipo][0];
     $feminino = $tipo !== FatDocumento::RECIBO;
 @endphp
-<div class="pilha">
+<div class="pilha fat-pagina">
     <x-ui.page-header :title="$titulo" :back="FatDocumento::TIPOS[$tipo][1]" :back-href="route($listaRota)">
         <x-slot:actions>
             @if($editavel)
                 @if($doc)
                     <x-ui.button variant="ghost" icon="trash-2" wire:click="apagarRascunho" wire:confirm="Apagar este rascunho? Não pode ser desfeito.">Apagar</x-ui.button>
                 @endif
+                <x-ui.button icon="search" wire:click="preVisualizar">Pré-visualizar</x-ui.button>
                 <x-ui.button icon="check" wire:click="guardar">Guardar rascunho</x-ui.button>
                 <x-ui.button variant="primary" icon="send" wire:click="emitir"
                     wire:confirm="Emitir {{ $feminino ? 'esta' : 'este' }} {{ mb_strtolower($nomeTipo) }}? Recebe o número seguinte e deixa de poder ser {{ $feminino ? 'alterada' : 'alterado' }}.">Emitir</x-ui.button>
             @else
-                <a class="btn btn--primary btn--md" href="{{ route('fat.documentos.pdf', $doc) }}" target="_blank" rel="noopener"><x-ui.icon name="file-text" size="15" class="btn__icon" /> PDF original</a>
+                <x-ui.button variant="primary" icon="search" wire:click="preVisualizar">Ver</x-ui.button>
+                <a class="btn btn--secondary btn--md" href="{{ route('fat.documentos.pdf', $doc) }}" target="_blank" rel="noopener"><x-ui.icon name="file-text" size="15" class="btn__icon" /> PDF original</a>
                 <a class="btn btn--secondary btn--md" href="{{ route('fat.documentos.pdf', [$doc, 'via' => 'duplicado']) }}" target="_blank" rel="noopener">Duplicado</a>
+                @if($doc->emitido())
+                    <x-ui.button icon="mail" wire:click="abrirEmail">Enviar por email</x-ui.button>
+                @endif
                 @if($doc->tipo === FatDocumento::FATURA && $doc->emitido() && $doc->emAberto() > 0)
                     <a class="btn btn--secondary btn--md" href="{{ route('fat.recibos.novo', ['cliente' => $doc->fat_cliente_id, 'fatura' => $doc->id]) }}" wire:navigate><x-ui.icon name="receipt" size="15" class="btn__icon" /> Registar recebimento</a>
                 @endif
@@ -214,6 +219,10 @@
             <x-ui.alert-banner tone="danger" title="Documento anulado a {{ $doc->anulado_em?->format('d/m/Y') }}">Motivo: {{ $doc->motivo_anulacao }}. O número {{ $doc->numero }}/{{ $doc->serie }} fica registado e não volta a ser usado.</x-ui.alert-banner>
         @endif
 
+        @if($doc->enviado_em)
+            <p class="pessoal-muted"><x-ui.icon name="mail" size="14" style="vertical-align:-2px" /> Enviado por email para {{ $doc->enviado_para }} a {{ $doc->enviado_em->format('d/m/Y H:i') }}.</p>
+        @endif
+
         <div class="fat-resumo">
             <div class="fat-resumo__item fat-resumo__item--largo">
                 <span class="fat-resumo__rotulo">Cliente</span>
@@ -244,17 +253,49 @@
 
         @if($doc->tipo === FatDocumento::RECIBO)
             <x-ui.card title="Faturas pagas por este recibo" :padding="0">
-                <x-ui.data-table :columns="[['header' => 'Fatura'], ['header' => 'Data'], ['header' => 'Valor da fatura', 'align' => 'right'], ['header' => 'Recebido ('.$m.')', 'align' => 'right'], ['header' => 'Ficou em aberto', 'align' => 'right']]">
+                <x-ui.data-table class="tabela-cartoes" :columns="[['header' => 'Fatura'], ['header' => 'Data'], ['header' => 'Valor da fatura', 'align' => 'right'], ['header' => 'Recebido ('.$m.')', 'align' => 'right'], ['header' => 'Ficou em aberto', 'align' => 'right']]">
                     @foreach($liquidacoes as $lq)
                         <tr data-clickable wire:key="lq-{{ $lq->id }}" onclick="Livewire.navigate('{{ route('fat.documentos.ver', $lq->fatura) }}')">
-                            <td><span class="num" style="color:var(--text-strong)">{{ $lq->fatura->referencia() }}</span></td>
-                            <td><span class="num" style="font-size:var(--text-xs)">{{ $lq->fatura->data->format('d/m/Y') }}</span></td>
-                            <td class="u-text-right"><span class="num">{{ $fmt($lq->fatura->total) }} {{ FatPdf::moeda($lq->fatura->moeda) }}</span></td>
-                            <td class="u-text-right"><span class="num" style="color:var(--text-strong)">{{ $fmt($lq->valor) }}</span></td>
-                            <td class="u-text-right"><span class="num">{{ $fmt($lq->aberto_depois) }} {{ FatPdf::moeda($lq->fatura->moeda) }}</span></td>
+                            <td data-rotulo="Fatura"><span class="num" style="color:var(--text-strong)">{{ $lq->fatura->referencia() }}</span></td>
+                            <td data-rotulo="Data"><span class="num" style="font-size:var(--text-xs)">{{ $lq->fatura->data->format('d/m/Y') }}</span></td>
+                            <td data-rotulo="Valor da fatura" class="u-text-right"><span class="num">{{ $fmt($lq->fatura->total) }} {{ FatPdf::moeda($lq->fatura->moeda) }}</span></td>
+                            <td data-rotulo="Recebido" class="u-text-right"><span class="num" style="color:var(--text-strong)">{{ $fmt($lq->valor) }}</span></td>
+                            <td data-rotulo="Ficou em aberto" class="u-text-right"><span class="num">{{ $fmt($lq->aberto_depois) }} {{ FatPdf::moeda($lq->fatura->moeda) }}</span></td>
                         </tr>
                     @endforeach
                 </x-ui.data-table>
+            </x-ui.card>
+            <x-ui.card title="Borderô" subtitle="O talão ou comprovativo do banco que prova este recebimento. Só a tua equipa o vê; não vai no PDF do recibo.">
+                @if($doc->temComprovativo())
+                    <div class="fat-bordero">
+                        <x-ui.icon name="file-text" size="20" color="var(--money-in)" />
+                        <div class="lista-simples__corpo">
+                            <span class="lista-simples__titulo">{{ $doc->comprovativo_nome }}</span>
+                            <span class="lista-simples__meta">Guardado com este recibo</span>
+                        </div>
+                        <div class="lista-simples__accoes">
+                            <a class="btn btn--secondary btn--sm" href="{{ route('fat.documentos.bordero', $doc) }}" target="_blank" rel="noopener">Abrir</a>
+                            <label class="btn btn--ghost btn--sm" style="cursor:pointer">Substituir
+                                <input type="file" wire:model="novoComprovativo" accept="image/png,image/jpeg,image/webp,application/pdf" hidden>
+                            </label>
+                            @can('gerir-negocio')
+                                <x-ui.icon-button size="sm" icon="trash-2" label="Remover o borderô" wire:click="removerComprovativo" wire:confirm="Remover o borderô deste recibo?" />
+                            @endcan
+                        </div>
+                    </div>
+                @else
+                    <div class="fat-bordero">
+                        <x-ui.icon name="triangle-alert" size="20" color="var(--status-due-fg)" />
+                        <div class="lista-simples__corpo">
+                            <span class="lista-simples__titulo">Ainda sem borderô</span>
+                            <span class="lista-simples__meta">Fotografia ou PDF do talão, até 4 MB.</span>
+                        </div>
+                        <label class="btn btn--primary btn--sm" style="cursor:pointer"><x-ui.icon name="upload" size="15" class="btn__icon" /> Carregar borderô
+                            <input type="file" wire:model="novoComprovativo" accept="image/png,image/jpeg,image/webp,application/pdf" hidden>
+                        </label>
+                    </div>
+                @endif
+                @error('novoComprovativo')<span class="field__hint field__hint--error">{{ $message }}</span>@enderror
             </x-ui.card>
             @if($doc->referencia_pagamento || $doc->notas)
                 <x-ui.card title="Pagamento">
@@ -264,20 +305,20 @@
             @endif
         @else
             <x-ui.card title="Linhas" :padding="0">
-                <x-ui.data-table :columns="[['header' => 'Código'], ['header' => 'Descrição'], ['header' => 'Qtd.', 'align' => 'right'], ['header' => 'Preço unit.', 'align' => 'right'], ['header' => 'Desc. %', 'align' => 'right'], ['header' => 'IVA %', 'align' => 'right'], ['header' => 'Valor', 'align' => 'right']]">
+                <x-ui.data-table class="tabela-cartoes" :columns="[['header' => 'Código'], ['header' => 'Descrição'], ['header' => 'Qtd.', 'align' => 'right'], ['header' => 'Preço unit.', 'align' => 'right'], ['header' => 'Desc. %', 'align' => 'right'], ['header' => 'IVA %', 'align' => 'right'], ['header' => 'Valor', 'align' => 'right']]">
                     @foreach($doc->linhas as $ln)
                         <tr wire:key="ln-{{ $ln->id }}">
-                            <td><span class="num" style="font-size:var(--text-xs)">{{ $ln->codigo }}</span></td>
-                            <td>
+                            <td data-rotulo="Código"><span class="num" style="font-size:var(--text-xs)">{{ $ln->codigo }}</span></td>
+                            <td data-rotulo="Descrição">
                                 <span style="color:var(--text-strong)">{{ $ln->descricao }}</span>
                                 @if($ln->detalhes)<span style="display:block;font-size:var(--text-xs);color:var(--text-muted);white-space:pre-line">{{ $ln->detalhes }}</span>@endif
                                 @if($ln->motivo_isencao)<span style="display:block;font-size:var(--text-xs);color:var(--text-muted)">Isento: {{ $ln->motivo_isencao }}</span>@endif
                             </td>
-                            <td class="u-text-right"><span class="num">{{ $fmt($ln->quantidade) }} {{ $ln->unidade }}</span></td>
-                            <td class="u-text-right"><span class="num">{{ $fmt($ln->preco) }}</span></td>
-                            <td class="u-text-right"><span class="num">{{ $fmt($ln->desconto_pct) }}</span></td>
-                            <td class="u-text-right"><span class="num">{{ $fmt($ln->taxa_iva) }}</span></td>
-                            <td class="u-text-right"><span class="num" style="color:var(--text-strong)">{{ $fmt($ln->valor) }}</span></td>
+                            <td data-rotulo="Qtd." class="u-text-right"><span class="num">{{ $fmt($ln->quantidade) }} {{ $ln->unidade }}</span></td>
+                            <td data-rotulo="Preço unit." class="u-text-right"><span class="num">{{ $fmt($ln->preco) }}</span></td>
+                            <td data-rotulo="Desc. %" class="u-text-right"><span class="num">{{ $fmt($ln->desconto_pct) }}</span></td>
+                            <td data-rotulo="IVA %" class="u-text-right"><span class="num">{{ $fmt($ln->taxa_iva) }}</span></td>
+                            <td data-rotulo="Valor" class="u-text-right"><span class="num" style="color:var(--text-strong)">{{ $fmt($ln->valor) }}</span></td>
                         </tr>
                     @endforeach
                 </x-ui.data-table>
@@ -326,6 +367,41 @@
                 </x-ui.card>
             </div>
         @endif
+    @endif
+
+    @if($dialogoPrevia && $doc)
+        <x-ui.dialog :title="$doc->rascunho() ? 'Pré-visualização (rascunho)' : $doc->referencia()" :description="$doc->rascunho() ? 'Assim vai sair. Ainda sem número: só o recebe ao emitir.' : null" width="900" class="fat-previa" wire:click="$set('dialogoPrevia', false)">
+            <x-slot:close><x-ui.icon-button icon="x" label="Fechar" wire:click="$set('dialogoPrevia', false)" /></x-slot:close>
+            <iframe class="fat-previa__folha" title="Pré-visualização do documento" src="{{ route('fat.documentos.previa', $doc) }}?v={{ $previaVersao }}"></iframe>
+            <x-slot:footer>
+                <a class="btn btn--secondary btn--sm" href="{{ route('fat.documentos.pdf', $doc) }}" target="_blank" rel="noopener"><x-ui.icon name="file-text" size="15" class="btn__icon" /> Abrir em PDF</a>
+                <a class="btn btn--secondary btn--sm" href="{{ route('fat.documentos.pdf', [$doc, 'descarregar' => 1]) }}"><x-ui.icon name="download" size="15" class="btn__icon" /> Descarregar</a>
+                <x-ui.button size="sm" variant="primary" wire:click="$set('dialogoPrevia', false)">Fechar</x-ui.button>
+            </x-slot:footer>
+        </x-ui.dialog>
+    @endif
+
+    @if($dialogoEmail && $doc)
+        <x-ui.dialog :title="'Enviar '.$doc->referencia().' por email'" description="O cliente recebe a mensagem com o PDF em anexo, em nome da tua empresa. As respostas vão para o email da empresa (Configurações)." width="560" wire:click="$set('dialogoEmail', false)">
+            <x-slot:close><x-ui.icon-button icon="x" label="Fechar" wire:click="$set('dialogoEmail', false)" /></x-slot:close>
+            <form wire:submit="enviarEmail" class="pilha pilha--12">
+                <x-ui.alert-banner tone="info" title="Em fase beta">O email sai pelo servidor da Vencia com o nome da tua empresa. Alguns serviços (Outlook, Hotmail) podem pô-lo no Spam: confirma com o cliente na primeira vez.</x-ui.alert-banner>
+                <x-ui.input label="Para" type="email" wire:model="emailPara" placeholder="email do cliente" :error="$errors->first('emailPara')" />
+                @if(blank($doc->cliente?->email))
+                    <label style="display:flex;gap:8px;align-items:center;font-size:var(--text-sm)"><input type="checkbox" wire:model="emailGuardarNoCliente"> Guardar este email na ficha do cliente</label>
+                @endif
+                <x-ui.input label="Assunto" wire:model="emailAssunto" :error="$errors->first('emailAssunto')" />
+                <x-ui.textarea label="Mensagem" wire:model="emailMensagem" rows="7" :error="$errors->first('emailMensagem')"></x-ui.textarea>
+                <p class="field__hint" style="margin:0">Anexo: {{ \App\Services\FatPdf::nomeFicheiro($doc) }}</p>
+                <div class="linha-accoes">
+                    <x-ui.button size="sm" variant="ghost" wire:click="$set('dialogoEmail', false)">Cancelar</x-ui.button>
+                    <x-ui.button type="submit" size="sm" variant="primary" icon="send" wire:loading.attr="disabled" wire:target="enviarEmail">
+                        <span wire:loading.remove wire:target="enviarEmail">Enviar</span>
+                        <span wire:loading wire:target="enviarEmail">A enviar…</span>
+                    </x-ui.button>
+                </div>
+            </form>
+        </x-ui.dialog>
     @endif
 
     @if($dialogoCliente)

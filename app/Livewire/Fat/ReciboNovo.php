@@ -13,6 +13,8 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
 use RuntimeException;
 
 /** Records what a client paid: pick the client, say how much goes to each open invoice, and a numbered receipt is issued. */
@@ -20,6 +22,11 @@ use RuntimeException;
 #[Title('Registar recebimento')]
 class ReciboNovo extends Component
 {
+    use WithFileUploads;
+
+    /** The bank slip (borderô) proving the payment: photo or PDF, optional. @var TemporaryUploadedFile|null */
+    public $comprovativo = null;
+
     public const MEIOS = ['Transferência bancária', 'Depósito', 'Cheque', 'Numerário', 'M-Pesa', 'e-Mola', 'Outro'];
 
     public string $clienteId = '';
@@ -138,11 +145,12 @@ class ReciboNovo extends Component
             'meio' => ['required', Rule::in(self::MEIOS)],
             'referencia' => ['nullable', 'string', 'max:120'],
             'notas' => ['nullable', 'string', 'max:1000'],
+            'comprovativo' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:4096'],
         ], [
             'clienteId.required' => 'Escolhe o cliente.',
             'cambio.required' => 'Indica o câmbio para meticais.',
             'data.before_or_equal' => 'A data de um recibo não pode ser futura.',
-        ], ['cambio' => 'câmbio', 'meio' => 'meio de pagamento', 'referencia' => 'referência']);
+        ], ['cambio' => 'câmbio', 'meio' => 'meio de pagamento', 'referencia' => 'referência', 'comprovativo' => 'borderô']);
 
         $cliente = FatCliente::query()->findOrFail((int) $this->clienteId);
         $valores = [];
@@ -171,7 +179,11 @@ class ReciboNovo extends Component
             return;
         }
 
-        session()->flash('toast', ['title' => 'Recibo emitido', 'body' => $recibo->referencia().' para '.$recibo->cliente_nome]);
+        if ($this->comprovativo) {
+            app(FatDocumentos::class)->guardarComprovativo($recibo, $this->comprovativo);
+        }
+
+        session()->flash('toast', ['title' => 'Recibo emitido', 'body' => $recibo->referencia().' para '.$recibo->cliente_nome.($this->comprovativo ? ', com o borderô guardado' : '')]);
         $this->redirectRoute('fat.documentos.ver', $recibo, navigate: true);
     }
 

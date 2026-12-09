@@ -1,7 +1,7 @@
 @php
     $fmt = fn ($v) => number_format((float) $v, 2, ',', '.');
 @endphp
-<div class="pilha">
+<div class="pilha fat-pagina">
     <x-ui.page-header :eyebrow="\App\Support\ContaActual::get()?->nome" title="Painel">
         <x-slot:actions>
             <a class="btn btn--secondary btn--md" href="{{ route('fat.recibos.novo') }}" wire:navigate><x-ui.icon name="receipt" size="15" class="btn__icon" /> Registar recebimento</a>
@@ -28,7 +28,7 @@
         <x-slot:action>
             <a class="btn btn--secondary btn--sm" href="{{ route('fat.faturas') }}" wire:navigate>Ver faturas <x-ui.icon name="arrow-right" size="15" class="btn__icon" /></a>
         </x-slot:action>
-        <x-ui.data-table
+        <x-ui.data-table class="tabela-cartoes"
             :columns="[
                 ['header' => 'Documento'], ['header' => 'Data'], ['header' => 'Cliente'],
                 ['header' => 'Total', 'align' => 'right'], ['header' => 'Situação'], ['header' => ''],

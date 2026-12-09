@@ -88,6 +88,65 @@ class FatPdf
         ]);
     }
 
+    /**
+     * The document as an HTML page, from the very same template as the PDF:
+     * what the preview shows on screen (also on phones, which do not display
+     * a PDF inside a page).
+     */
+    public function html(FatDocumento $doc, string $via = 'original'): string
+    {
+        $via = in_array($via, self::VIAS, true) ? $via : 'original';
+        $dados = ['previa' => true] + $this->base() + ['doc' => $doc, 'via' => $via];
+
+        if ($doc->tipo === FatDocumento::RECIBO) {
+            return view('pdf.fat.recibo', $dados + ['liquidacoes' => $doc->liquidacoes()->with('fatura')->get()])->render();
+        }
+
+        $linhas = $doc->linhas()->get();
+
+        return view('pdf.fat.documento', $dados + [
+            'linhas' => $linhas,
+            'calculo' => FatDocumentos::calcular($linhas->map->toArray()->all()),
+            'origem' => $doc->origem_id ? FatDocumento::query()->find($doc->origem_id) : null,
+        ])->render();
+    }
+
+    /**
+     * The subject, title, message and summary proposed when a document is
+     * emailed to the client, in the conta's document language.
+     *
+     * @return array{assunto: string, titulo: string, mensagem: string, resumo: array<string, string>}
+     */
+    public function textosDoEmail(FatDocumento $doc): array
+    {
+        $base = $this->base();
+        $t = $base['t'];
+        $en = $base['idioma'] === 'en';
+        $empresa = (string) ($base['empresa']['nome'] ?? config('app.name'));
+        $nome = ucfirst(mb_strtolower($t[$doc->tipo]));
+        $numero = $t['n'].' '.$doc->numero.'/'.$doc->serie;
+        $valor = FatDocumentos::numero($doc->total, $base['idioma']).' '.self::moeda($doc->moeda);
+
+        $frase = match (true) {
+            $doc->tipo === FatDocumento::RECIBO && $en => "Please find attached our receipt {$numero}, for the amount of {$valor}. Thank you for your payment.",
+            $doc->tipo === FatDocumento::RECIBO => "Segue em anexo o nosso recibo {$numero}, no valor de {$valor}. Obrigado pelo pagamento.",
+            $en => 'Please find attached our '.mb_strtolower($t[$doc->tipo])." {$numero}, in the amount of {$valor}.",
+            default => 'Segue em anexo a nossa '.mb_strtolower($t[$doc->tipo])." {$numero}, no valor de {$valor}.",
+        };
+
+        return [
+            'assunto' => "{$nome} {$numero} — {$empresa}",
+            'titulo' => $nome,
+            'mensagem' => $t['saudacao']."\n\n".$frase."\n\n".$t['cumprimentos']."\n".$empresa,
+            'resumo' => array_filter([
+                $nome => $doc->numero.'/'.$doc->serie,
+                $t['data'] => $doc->data->format('Y-m-d'),
+                $t['vencimento'] => $doc->tipo === FatDocumento::FATURA ? (string) $doc->vencimento?->format('Y-m-d') : '',
+                $t['total'] => $valor,
+            ]),
+        ];
+    }
+
     /** A client's open invoices on $ate (today by default), with totals in meticais. */
     public function extrato(FatCliente $cliente, ?Carbon $ate = null): string
     {
@@ -113,6 +172,7 @@ class FatPdf
             'idioma' => $idioma,
             't' => self::TEXTOS[$idioma],
             'logo' => $this->logoDataUri($empresa['logo_path'] ?? null),
+            'previa' => false,
             'n' => fn ($valor, int $casas = 2) => FatDocumentos::numero($valor, $idioma, $casas),
         ];
     }
