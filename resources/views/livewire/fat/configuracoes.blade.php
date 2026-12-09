@@ -67,5 +67,78 @@
                 <div class="linha-accoes"><x-ui.button type="submit" size="sm" variant="primary">Guardar</x-ui.button></div>
             </form>
         </x-ui.card>
+        @can('gerir-negocio')
+        <x-ui.card title="Envio por email" subtitle="De onde saem as faturas, pro formas e recibos que envias aos clientes.">
+            @if(! $podeEnviar)
+                <x-ui.alert-banner tone="info" title="O teu plano não envia documentos por email">
+                    Podes descarregar e imprimir todos os documentos. Para os enviar ao cliente a partir daqui, vê os planos em <a href="{{ route('conta.plano') }}" wire:navigate>Plano</a>.
+                </x-ui.alert-banner>
+            @else
+                <form wire:submit="guardarEmail" class="pilha pilha--12">
+                    <x-ui.select label="Os emails saem" wire:model.live="epModo" :error="$errors->first('epModo')" :options="[
+                        ['value' => 'plataforma', 'label' => 'Pelo envio da Vencia, com o nome da empresa'],
+                        ['value' => 'smtp', 'label' => 'Pelo email da empresa (conta de email, SMTP)'],
+                        ['value' => 'brevo', 'label' => 'Pelo email da empresa (conta Brevo, por API)'],
+                    ]" />
+
+                    @if($epModo !== 'plataforma' && ! $podeEmailProprio)
+                        <x-ui.alert-banner tone="info" title="Incluído no plano Pro">
+                            Enviar a partir do email do domínio da empresa faz parte do plano Faturação Pro. Vê em <a href="{{ route('conta.plano') }}" wire:navigate>Plano</a>.
+                        </x-ui.alert-banner>
+                    @elseif($epModo === 'smtp')
+                        <x-ui.input label="Endereço de envio" type="email" wire:model="epRemetente" placeholder="faturas@empresa.co.mz" hint="O cliente vê este endereço como remetente." :error="$errors->first('epRemetente')" />
+                        <div class="grelha-campos">
+                            <x-ui.input label="Servidor de envio (SMTP)" wire:model="epServidor" placeholder="mail.empresa.co.mz" :error="$errors->first('epServidor')" />
+                            <x-ui.input label="Porta" wire:model="epPorta" inputmode="numeric" :error="$errors->first('epPorta')" />
+                        </div>
+                        <div class="grelha-campos">
+                            <x-ui.select label="Segurança" wire:model="epSeguranca" :options="[['value' => 'STARTTLS', 'label' => 'STARTTLS (porta 587)'], ['value' => 'SSL', 'label' => 'SSL (porta 465)']]" />
+                            <x-ui.input label="Utilizador" wire:model="epUtilizador" placeholder="faturas@empresa.co.mz" autocomplete="off" :error="$errors->first('epUtilizador')" />
+                        </div>
+                        <x-ui.input label="Palavra-passe do email" type="password" wire:model="epPassword" autocomplete="new-password" :placeholder="filled($emailGuardado['password'] ?? null) ? 'Guardada. Escreve só para a mudar.' : ''" hint="Fica guardada cifrada e nunca é mostrada." :error="$errors->first('epPassword')" />
+                        <span class="lista-simples__meta">Estes dados são os mesmos que usas para pôr o email no telemóvel ou no Outlook. Se o teste falhar por ligação recusada, o alojamento está a bloquear o envio directo: usa a opção Brevo.</span>
+                    @elseif($epModo === 'brevo')
+                        <x-ui.input label="Endereço de envio" type="email" wire:model="epRemetente" placeholder="faturas@empresa.co.mz" hint="Tem de estar confirmado na conta Brevo da empresa (Senders & Domains)." :error="$errors->first('epRemetente')" />
+                        <x-ui.input label="Chave API do Brevo" type="password" wire:model="epBrevoChave" autocomplete="new-password" :placeholder="filled($emailGuardado['brevo_chave'] ?? null) ? 'Guardada. Cola só para a mudar.' : 'xkeysib-…'" hint="Em brevo.com → SMTP & API → API Keys. Fica guardada cifrada." :error="$errors->first('epBrevoChave')" />
+                    @else
+                        <span class="lista-simples__meta">O cliente vê o nome da empresa como remetente e as respostas vão para o email da empresa. Não é preciso configurar nada.</span>
+                    @endif
+
+                    <div class="linha-accoes">
+                        <x-ui.button type="button" size="sm" wire:click="testarEmail" wire:loading.attr="disabled" wire:target="testarEmail">Enviar email de teste para mim</x-ui.button>
+                        <x-ui.button type="submit" size="sm" variant="primary">Guardar</x-ui.button>
+                    </div>
+                </form>
+            @endif
+        </x-ui.card>
+        @endcan
+
+        @can('gerir-conta')
+        <x-ui.card title="Domínio da empresa" subtitle="Para entrares e trabalhares no endereço da tua empresa, com o teu nome e logótipo, em vez do endereço da Vencia.">
+            @if(! $podeDominio && $dominioGuardado === '')
+                <x-ui.alert-banner tone="info" title="Incluído no plano Pro">
+                    O acesso pelo domínio da empresa faz parte do plano Faturação Pro. Vê em <a href="{{ route('conta.plano') }}" wire:navigate>Plano</a>.
+                </x-ui.alert-banner>
+            @else
+                <form wire:submit="guardarDominio" class="pilha pilha--12">
+                    <x-ui.input label="Domínio" wire:model="dominio" placeholder="faturas.empresa.co.mz" hint="Sem https:// e sem www. Deixa em branco para voltar a usar só o endereço da Vencia." :error="$errors->first('dominio')" />
+                    @if($dominioGuardado !== '')
+                        <div class="lista-simples__meta" style="line-height:1.6">
+                            <strong>Para o domínio começar a funcionar:</strong><br>
+                            1. No sítio onde geres o domínio (DNS), cria um registo <strong>CNAME</strong> de <strong>{{ $dominioGuardado }}</strong> para <strong>{{ $hostPlataforma }}</strong>.<br>
+                            2. Avisa o suporte, que activa o domínio e o certificado de segurança no servidor.<br>
+                            3. Clica em Verificar. Quando estiver a funcionar, entras em https://{{ $dominioGuardado }} com o mesmo email e palavra-passe.
+                        </div>
+                    @endif
+                    <div class="linha-accoes">
+                        @if($dominioGuardado !== '')
+                            <x-ui.button type="button" size="sm" wire:click="verificarDominio" wire:loading.attr="disabled" wire:target="verificarDominio">Verificar</x-ui.button>
+                        @endif
+                        <x-ui.button type="submit" size="sm" variant="primary">Guardar</x-ui.button>
+                    </div>
+                </form>
+            @endif
+        </x-ui.card>
+        @endcan
     </div>
 </div>

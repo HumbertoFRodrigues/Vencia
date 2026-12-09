@@ -4,14 +4,26 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
-    <title>@yield('titulo') · Vencia</title>
+    <title>@yield('titulo') · {{ \App\Support\Dominio::marca()['nome'] ?? 'Vencia' }}</title>
 
     @include('partials.estilos')
     @include('partials.tema')
 </head>
 <body>
-    <div class="acesso">
+    @php
+        $marca = \App\Support\Dominio::marca();
+    @endphp
+    <div class="acesso {{ $marca ? 'acesso--empresa' : '' }}">
         {{-- Brand side: hidden on small screens, where the form comes first. --}}
+        @if($marca)
+        <aside class="acesso__marca acesso__marca--empresa" aria-hidden="true">
+            <div class="acesso__empresa">
+                @if($marca['logo'])<img src="{{ $marca['logo'] }}" alt="">@endif
+                <h2>{{ $marca['nome'] }}</h2>
+                <p>Faturas, pro formas e recibos da empresa.</p>
+            </div>
+        </aside>
+        @else
         <aside class="acesso__marca" aria-hidden="true">
             <a href="{{ route('inicio') }}" class="acesso__logo acesso__logo--claro" tabindex="-1">
                 <img src="{{ asset('assets/logo-mark.png') }}" alt="">
@@ -42,13 +54,20 @@
 
             <p class="acesso__nota">Feito em Moçambique · M-Pesa · e-Mola · Transferência</p>
         </aside>
+        @endif
 
         <main class="acesso__painel">
             <header class="acesso__topo">
+                @if($marca)
+                    <a href="{{ route('login') }}" class="acesso__logo acesso__logo--empresa">
+                        @if($marca['logo'])<img src="{{ $marca['logo'] }}" alt="{{ $marca['nome'] }}">@else<span>{{ $marca['nome'] }}</span>@endif
+                    </a>
+                @else
                 <a href="{{ route('inicio') }}" class="acesso__logo">
                     <img src="{{ asset('assets/logo-mark.png') }}" alt="">
                     <span>Vencia</span>
                 </a>
+                @endif
                 <x-ui.theme-toggle />
             </header>
 

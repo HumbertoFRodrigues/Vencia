@@ -49,7 +49,7 @@ class ArranqueTest extends TestCase
         $this->assertTrue(Hash::check($criada['password'], $dono->password), 'the password shown is the one that works');
         $this->assertNotNull($dono->email_verified_at);
         $this->assertTrue($conta->faturacao());
-        $this->assertSame('pro', $conta->planoEfectivo()->slug);
+        $this->assertSame('fat-pro', $conta->planoEfectivo()->slug);
         $this->assertNull($conta->plano_ate);
         $this->assertSame($conta->id, $dono->fresh()->conta_actual_id);
 

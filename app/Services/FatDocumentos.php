@@ -197,6 +197,9 @@ class FatDocumentos
         if ((float) $doc->total <= 0) {
             throw new RuntimeException('O total do documento tem de ser maior do que zero.');
         }
+        if ($doc->tipo !== FatDocumento::RECIBO && ! app(Limites::class)->pode('fat_documentos')) {
+            throw new RuntimeException(app(Limites::class)->motivo('fat_documentos'));
+        }
         if ($doc->tipo !== FatDocumento::PROFORMA && $doc->data->isFuture()) {
             throw new RuntimeException('A data de uma fatura não pode ser futura.');
         }
@@ -414,6 +417,9 @@ class FatDocumentos
     {
         if (! $doc->emitido()) {
             throw new RuntimeException('Só um documento emitido pode ser enviado.');
+        }
+        if (! app(Limites::class)->permite('fat_email')) {
+            throw new RuntimeException(app(Limites::class)->motivo('fat_email'));
         }
         if (! Configuracao::envioDisponivel()) {
             throw new RuntimeException('O envio de email ainda não está configurado na plataforma.');

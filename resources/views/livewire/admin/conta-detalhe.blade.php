@@ -68,6 +68,15 @@
                 </form>
             </x-ui.card>
 
+            @if($conta->faturacao())
+                <x-ui.card title="Domínio próprio" subtitle="O endereço da empresa para abrir a app. Só funciona depois de o domínio estar apontado para o servidor e adicionado lá (alias com certificado).">
+                    <form wire:submit="guardarDominio" class="pilha pilha--12">
+                        <x-ui.input wire:model="dominio" aria-label="Domínio" placeholder="faturas.empresa.co.mz" :error="$errors->first('dominio')" />
+                        <div class="linha-accoes"><x-ui.button type="submit" size="sm">Guardar domínio</x-ui.button></div>
+                    </form>
+                </x-ui.card>
+            @endif
+
             <x-ui.card title="Plano (manual)" subtitle="Para ofertas, acertos ou pagamentos recebidos fora da app. Em branco = sem data de fim.">
                 <div class="pilha pilha--12">
                     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
@@ -77,7 +86,7 @@
                         @endforeach
                     </div>
                     <form wire:submit="guardarPlano" class="pilha pilha--12">
-                        <x-ui.select label="Plano" wire:model="planoId" :options="$planos->map(fn ($p) => ['value' => (string) $p->id, 'label' => $p->nome])->all()" />
+                        <x-ui.select label="Plano" wire:model="planoId" :options="$planos->map(fn ($p) => ['value' => (string) $p->id, 'label' => $p->nome.($p->tipo !== $conta->tipo ? ' (plano de '.mb_strtolower(\App\Models\Conta::TIPOS[$p->tipo] ?? $p->tipo).')' : '')])->all()" />
                         <x-ui.input label="Até" type="date" wire:model="planoAte" :error="$errors->first('planoAte')" />
                         <div class="linha-accoes"><x-ui.button type="submit" size="sm" variant="primary">Guardar plano</x-ui.button></div>
                     </form>

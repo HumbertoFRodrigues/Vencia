@@ -14,7 +14,7 @@
         <x-ui.button type="submit" variant="primary" size="lg" :full-width="true">Entrar</x-ui.button>
     </form>
 
-    @if(\App\Http\Controllers\Auth\RegistoController::opcoes()['aberto'])
+    @if(\App\Http\Controllers\Auth\RegistoController::opcoes()['aberto'] && ! \App\Support\Dominio::conta())
         <div class="acesso__separador"><span>Ainda não tens conta?</span></div>
         <a class="btn btn--secondary btn--lg btn--full-width" href="{{ route('registar') }}">Criar conta grátis</a>
     @endif

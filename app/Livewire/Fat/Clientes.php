@@ -4,6 +4,7 @@ namespace App\Livewire\Fat;
 
 use App\Models\FatCliente;
 use App\Models\FatDocumento;
+use App\Services\Limites;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -79,6 +80,12 @@ class Clientes extends Component
             'telefone' => ['nullable', 'string', 'max:60'],
             'notas' => ['nullable', 'string', 'max:2000'],
         ], [], ['nuit' => 'NUIT']);
+
+        if (! $this->editandoId && ! app(Limites::class)->pode('fat_clientes')) {
+            $this->addError('nome', app(Limites::class)->motivo('fat_clientes'));
+
+            return;
+        }
 
         $cliente = $this->editandoId ? FatCliente::query()->findOrFail($this->editandoId) : new FatCliente;
         $cliente->fill(array_map(fn ($v) => is_string($v) ? (trim($v) ?: null) : $v, $dados) + ['activo' => $this->activo]);

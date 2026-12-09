@@ -57,7 +57,7 @@ class FatArranque
                 $user->forceFill(['email_verified_at' => Carbon::now()])->save();
             }
 
-            $conta = app(PrepararConta::class)->criar($user, $empresa, Plano::query()->where('slug', 'pro')->first());
+            $conta = app(PrepararConta::class)->criar($user, $empresa, Plano::query()->where('slug', 'fat-pro')->first() ?? Plano::query()->where('slug', 'pro')->first());
             $conta->forceFill(['tipo' => Conta::TIPO_FATURACAO])->save();
 
             ContaActual::usar($conta, function () use ($conta, $empresa, $pacote): void {

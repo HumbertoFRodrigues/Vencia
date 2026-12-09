@@ -26,6 +26,9 @@
                     wire:confirm="Emitir {{ $feminino ? 'esta' : 'este' }} {{ mb_strtolower($nomeTipo) }}? Recebe o número seguinte e deixa de poder ser {{ $feminino ? 'alterada' : 'alterado' }}.">Emitir</x-ui.button>
             @else
                 <x-ui.button variant="primary" icon="search" wire:click="preVisualizar">Ver</x-ui.button>
+                @if($doc->emitido())
+                    <button type="button" class="btn btn--secondary btn--md" onclick="venciaImprimir(@js(route('fat.documentos.pdf', $doc)))"><x-ui.icon name="printer" size="15" class="btn__icon" /> Imprimir</button>
+                @endif
                 <a class="btn btn--secondary btn--md" href="{{ route('fat.documentos.pdf', $doc) }}" target="_blank" rel="noopener"><x-ui.icon name="file-text" size="15" class="btn__icon" /> PDF original</a>
                 <a class="btn btn--secondary btn--md" href="{{ route('fat.documentos.pdf', [$doc, 'via' => 'duplicado']) }}" target="_blank" rel="noopener">Duplicado</a>
                 @if($doc->emitido())
@@ -367,6 +370,11 @@
                 </x-ui.card>
             </div>
         @endif
+    @endif
+
+    @if($descarregarAoAbrir && $doc)
+        {{-- First screen after issuing: the PDF is saved to the computer or phone by itself, once. --}}
+        <div wire:ignore hidden x-data x-init="setTimeout(() => { const a = document.createElement('a'); a.href = @js(route('fat.documentos.pdf', [$doc, 'descarregar' => 1])); a.download = ''; document.body.appendChild(a); a.click(); a.remove(); }, 500)"></div>
     @endif
 
     @if($dialogoPrevia && $doc)

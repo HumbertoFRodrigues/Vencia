@@ -97,6 +97,28 @@
          shown the same way in the browser as App\Support\Valor does on the
          server. Used by the invoicing pages to total up while typing. --}}
     <script data-navigate-once>
+        // Sends a PDF of ours straight to the printer. On a phone or tablet (no reliable
+        // way to print a hidden frame) it opens the PDF, where the system's own Print is.
+        window.venciaImprimir = function (url) {
+            if (window.matchMedia('(pointer: coarse)').matches) { window.open(url, '_blank'); return; }
+            var antigo = document.getElementById('vencia-imprimir');
+            if (antigo) antigo.remove();
+            fetch(url, { credentials: 'same-origin' }).then(function (r) {
+                if (!r.ok) throw new Error(r.status);
+                return r.blob();
+            }).then(function (pdf) {
+                var f = document.createElement('iframe');
+                f.id = 'vencia-imprimir';
+                f.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0';
+                f.onload = function () {
+                    setTimeout(function () {
+                        try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { window.open(url, '_blank'); }
+                    }, 300);
+                };
+                f.src = URL.createObjectURL(pdf);
+                document.body.appendChild(f);
+            }).catch(function () { window.open(url, '_blank'); });
+        };
         window.venciaNumeros = {
             num: function (v) {
                 var t = String(v == null ? '' : v).replace(/[\s ]/g, '');

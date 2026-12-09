@@ -33,7 +33,7 @@ class Conta extends Model
 
     protected $fillable = ['nome', 'estado', 'motivo_suspensao', 'plano_id', 'plano_ate', 'em_teste', 'proximo_recibo', 'avisos_plano'];
 
-    protected $attributes = ['estado' => self::ACTIVA, 'proximo_recibo' => 1, 'em_teste' => false];
+    protected $attributes = ['estado' => self::ACTIVA, 'proximo_recibo' => 1, 'em_teste' => false, 'tipo' => self::TIPO_ASSINATURAS];
 
     protected function casts(): array
     {
@@ -103,7 +103,7 @@ class Conta extends Model
             return $this->plano;
         }
 
-        return Plano::gratis();
+        return Plano::gratisDe($this->tipo);
     }
 
     public function planoExpirado(): bool

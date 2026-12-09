@@ -184,6 +184,7 @@ class ReciboNovo extends Component
         }
 
         session()->flash('toast', ['title' => 'Recibo emitido', 'body' => $recibo->referencia().' para '.$recibo->cliente_nome.($this->comprovativo ? ', com o borderô guardado' : '')]);
+        session()->flash('fat_emitido', $recibo->id);
         $this->redirectRoute('fat.documentos.ver', $recibo, navigate: true);
     }
 

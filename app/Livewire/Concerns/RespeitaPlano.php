@@ -12,7 +12,7 @@ trait RespeitaPlano
     protected function bloqueadoPeloPlano(string $chave, int $mais = 1): bool
     {
         $limites = app(Limites::class);
-        $bloqueado = array_key_exists($chave, Plano::FUNCOES)
+        $bloqueado = array_key_exists($chave, Plano::FUNCOES + Plano::FUNCOES_FAT)
             ? ! $limites->permite($chave)
             : ! $limites->pode($chave, $mais);
 

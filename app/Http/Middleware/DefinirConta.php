@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Support\ContaActual;
+use App\Support\Dominio;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -30,6 +31,12 @@ class DefinirConta
             $request->session()->regenerateToken();
 
             return redirect()->route('login')->withErrors(['email' => 'Esta conta de utilizador foi bloqueada. Contacta o suporte.']);
+        }
+
+        // Signed in through a company's own domain: work in that company, when the person belongs to it.
+        $doDominio = Dominio::conta();
+        if ($doDominio && $user->conta_actual_id !== $doDominio->id && $user->contas()->whereKey($doDominio->id)->exists()) {
+            $user->forceFill(['conta_actual_id' => $doDominio->id])->saveQuietly();
         }
 
         $conta = $user->contaActual();

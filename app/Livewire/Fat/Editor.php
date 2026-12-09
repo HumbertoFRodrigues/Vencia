@@ -7,6 +7,7 @@ use App\Models\FatCliente;
 use App\Models\FatDocumento;
 use App\Services\FatDocumentos;
 use App\Services\FatPdf;
+use App\Services\Limites;
 use App\Support\ContaActual;
 use App\Support\Valor;
 use Illuminate\Support\Carbon;
@@ -78,6 +79,9 @@ class Editor extends Component
 
     public bool $dialogoEmail = false;
 
+    /** True on the first screen after issuing: the PDF downloads by itself, once. */
+    public bool $descarregarAoAbrir = false;
+
     public string $emailPara = '';
 
     public string $emailAssunto = '';
@@ -116,10 +120,15 @@ class Editor extends Component
                 'motivo_isencao' => (string) $l->motivo_isencao,
             ])->all();
 
-            // Just issued for a client with an email: open the dialog ready to send.
-            if ((int) session('fat_enviar') === $documento->id && $documento->emitido()) {
-                session()->forget('fat_enviar');
-                $this->abrirEmail();
+            // Just issued: the PDF downloads by itself and, for a client with an email
+            // (when the plan sends email), the dialog opens ready to send.
+            if ((int) session('fat_emitido') === $documento->id && $documento->emitido()) {
+                session()->forget('fat_emitido');
+                $this->descarregarAoAbrir = true;
+
+                if (filled($documento->cliente?->email) && app(Limites::class)->permite('fat_email')) {
+                    $this->abrirEmail();
+                }
             }
 
             return;
@@ -327,10 +336,7 @@ class Editor extends Component
             return;
         }
 
-        // With the client's email on file, the next screen opens ready to send it.
-        if (filled($doc->cliente?->email)) {
-            session()->flash('fat_enviar', $doc->id);
-        }
+        session()->flash('fat_emitido', $doc->id);
 
         session()->flash('toast', ['title' => FatDocumento::TIPOS[$doc->tipo][0].' emitida', 'body' => $doc->referencia().' para '.$doc->cliente_nome]);
         $this->redirectRoute('fat.documentos.ver', $doc, navigate: true);
@@ -482,6 +488,12 @@ class Editor extends Component
             'novoClienteNuit' => ['nullable', 'string', 'max:30'],
             'novoClienteMorada' => ['nullable', 'string', 'max:1000'],
         ], [], ['novoClienteNome' => 'nome', 'novoClienteNuit' => 'NUIT', 'novoClienteMorada' => 'morada']);
+
+        if (! app(Limites::class)->pode('fat_clientes')) {
+            $this->addError('novoClienteNome', app(Limites::class)->motivo('fat_clientes'));
+
+            return;
+        }
 
         $cliente = FatCliente::create([
             'nome' => trim($dados['novoClienteNome']),

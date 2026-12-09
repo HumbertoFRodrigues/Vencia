@@ -4,7 +4,7 @@
 @endphp
 
 <div class="pilha">
-    <x-ui.page-header eyebrow="{{ \App\Support\ContaActual::get()->nome }}" title="Equipa" />
+    <x-ui.page-header :eyebrow="\App\Support\ContaActual::get()->nome" title="Equipa" />
 
     <div class="grelha-2">
         <x-ui.card title="Membros" subtitle="Cada pessoa tem o seu próprio painel pessoal, que só ela vê.">

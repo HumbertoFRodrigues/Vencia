@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\CabecalhosDeSeguranca;
 use App\Http\Middleware\CorrerTarefasEmFalta;
+use App\Http\Middleware\DominioDaConta;
 use App\Http\Middleware\TerminarSessaoInactiva;
 use App\Support\AlertaErro;
 use Illuminate\Foundation\Application;
@@ -20,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prepend(DominioDaConta::class);
         $middleware->append(CabecalhosDeSeguranca::class);
         // Runs the daily tasks after a visit when the server has no cron jobs (see the class).
         $middleware->web(append: [TerminarSessaoInactiva::class, CorrerTarefasEmFalta::class]);

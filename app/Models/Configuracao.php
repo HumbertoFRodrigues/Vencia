@@ -95,7 +95,27 @@ class Configuracao extends Model
     /** False when mail would only be written to laravel.log (no SMTP anywhere and .env still on "log"). */
     public static function envioDisponivel(): bool
     {
-        return self::temEnvio(self::smtpEfectivo()) || config('mail.default') !== 'log';
+        return self::emailProprio() !== [] || self::temEnvio(self::smtpEfectivo()) || config('mail.default') !== 'log';
+    }
+
+    /**
+     * The current conta's own way of sending (Configurações → Email da
+     * empresa, key "email_proprio"): its mailbox over SMTP, or its Brevo
+     * account. Empty when the plan does not include it, it is switched off,
+     * or it is incomplete — then mail leaves through the platform as usual.
+     */
+    public static function emailProprio(): array
+    {
+        $conta = ContaActual::get();
+        if (! $conta?->faturacao() || ! $conta->planoEfectivo()->permite('fat_email_proprio')) {
+            return [];
+        }
+
+        $proprio = self::obter('email_proprio', []);
+
+        return ($proprio['activo'] ?? false) && in_array($proprio['modo'] ?? '', ['smtp', 'brevo'], true) && self::temEnvio($proprio)
+            ? $proprio
+            : [];
     }
 
     /** A saved mail setting that actually sends: Brevo with a key, PHP's mail(), or an SMTP server. */
@@ -144,7 +164,7 @@ class Configuracao extends Model
     {
         $empresa = ContaActual::get() ? self::obter('empresa', []) : [];
 
-        self::aplicarSmtp(self::smtpEfectivo(), $empresa['nome'] ?? null, $empresa['email'] ?? null);
+        self::aplicarSmtp(self::emailProprio() ?: self::smtpEfectivo(), $empresa['nome'] ?? null, $empresa['email'] ?? null);
     }
 
     /** For the platform's own emails (sign-up, password reset, plan invoices, alerts). */

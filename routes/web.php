@@ -54,7 +54,9 @@ use App\Livewire\Servicos\ServicosIndex;
 use App\Livewire\Vencimentos\VencimentosIndex;
 use App\Models\User;
 use App\Support\Anuncios;
+use App\Support\Dominio;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 // Local E2E shortcut. Also tied to the machine itself: a server left on APP_ENV=local by mistake
@@ -73,6 +75,9 @@ Route::post('/implantacao/concluir', [ImplantacaoController::class, 'concluir'])
     ->withoutMiddleware(PreventRequestForgery::class)
     ->middleware('throttle:5,1')
     ->name('implantacao.concluir');
+
+// Answers with a code only this app can produce: how a conta checks that its own domain already reaches here.
+Route::get('/dominio-ok', fn (Request $request) => response(Dominio::token($request->getHost()), 200, ['Content-Type' => 'text/plain', 'Cache-Control' => 'no-store']))->name('dominio.ok');
 
 // Public home (logged-in people go straight to their panel).
 Route::get('/', [ContaController::class, 'inicio'])->name('inicio');

@@ -25,6 +25,7 @@ class Actividade extends Component
         'conta.reactivada' => 'Conta reactivada',
         'conta.apagada' => 'Conta apagada',
         'conta.nome' => 'Nome da conta mudado',
+        'conta.dominio' => 'Domínio da conta mudado',
         'conta.dias_oferecidos' => 'Dias de Pro oferecidos',
         'conta.membro_papel' => 'Papel de membro mudado',
         'conta.membro_removido' => 'Membro removido',
