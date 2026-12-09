@@ -47,6 +47,7 @@ class Actividade extends Component
         'plataforma.anuncios' => 'Anúncios (AdSense)',
         'plataforma.base_de_dados' => 'Base de dados actualizada',
         'conta.tipo' => 'Tipo de conta mudado',
+        'conta.criada_faturacao' => 'Conta de faturação criada',
     ];
 
     public function render()

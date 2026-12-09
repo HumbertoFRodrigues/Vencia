@@ -28,7 +28,7 @@ Stack: Laravel 13, Livewire 4, MySQL/MariaDB, PHP 8.4+. Sem Node no servidor (CS
 2. cPanel → File Manager → pasta da app → Upload → Extract (substituir) → apagar o ZIP.
 3. Se houver migrações novas: Administração → Visão geral → Estado do sistema → **Actualizar a base de dados** (faz o que `php artisan migrate` faria; pede cópia de segurança antes). Se a linha "Base de dados" disser que há mais alterações do que as esperadas, não clicar: a tabela `migrations` do servidor está incompleta e é preciso importar o SQL à mão no phpMyAdmin.
 4. Pôr no ZIP um ficheiro `VERSAO` com o commit (ex.: `26f8841`): as páginas compiladas ficam em `storage/framework/views/<VERSAO>`, por isso cada versão começa com a cache limpa. Sem ele, apagar o conteúdo de `storage/framework/views/`.
-5. Depois de mudar pacotes (`vendor/`): apagar `bootstrap/cache/packages.php` e `services.php`.
+5. Depois de mudar pacotes (`vendor/`) já não é preciso apagar nada à mão: quando o `VERSAO` muda, `bootstrap/versao.php` apaga as caches de pacotes e serviços no primeiro pedido.
 
 Detalhe completo da instalação: `DEPLOY.md`.
 
@@ -59,6 +59,7 @@ Feita em Dezembro de 2026 para uma empresa que ficou sem o programa de faturaç�
 - **Pré-visualização:** o documento vê-se no ecrã a partir do mesmo molde do PDF (`FatPdf::html`), também antes de emitir (o rascunho é guardado, sem número).
 - **Envio por email (beta):** um documento emitido segue em PDF para o email do cliente, com o nome da empresa e as respostas a irem para o email da empresa. Sai pelo envio da plataforma (não pelo servidor de email da empresa), no máximo 40 por hora por conta.
 - **Telemóvel:** as tabelas destas páginas viram cartões (`.tabela-cartoes` + `data-rotulo` em cada célula).
+- **Criar uma conta pronta:** Administração → Contas → *Nova conta de faturação* cria o dono (palavra-passe mostrada uma vez, email já confirmado) e a conta em Pro sem data de fim. Com um *pacote de arranque* em JSON (`App\Services\FatArranque`), fica logo com dados da empresa, logótipo, clientes, serviços e numeração. Os pacotes reais ficam em `vencia-deploy`, nunca no repositório.
 - **Numeração:** Configurações → Numeração permite continuar a sequência de outro programa (só para a frente).
 - **Papéis:** todos os membros criam e emitem; só Dono e Gestor anulam e mexem nas Configurações.
 - **Totais no ecrã:** calculados no browser enquanto se escreve (`window.venciaNumeros`); o servidor recalcula ao guardar e ao emitir, e é esse o valor que fica.
@@ -73,4 +74,4 @@ Feita em Dezembro de 2026 para uma empresa que ficou sem o programa de faturaç�
 - Ideias não feitas: link copiável nos convites de equipa; editor de imagens do site em Administração (hoje trocam-se ficheiros em `public/assets/inicio/`); pagamento automático e-Mola.
 
 ## Testes
-`php artisan test` (207 testes, inclui isolamento entre contas, segurança e as regras de faturação). `vendor/bin/pint` para o estilo. O CI no GitHub corre os dois em PHP 8.4 e 8.5.
+`php artisan test` (210 testes, inclui isolamento entre contas, segurança e as regras de faturação). `vendor/bin/pint` para o estilo. O CI no GitHub corre os dois em PHP 8.4 e 8.5.
