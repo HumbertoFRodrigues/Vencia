@@ -289,7 +289,7 @@ class ContaDetalhe extends Component
             'conta' => $conta,
             'membros' => $conta->membros()->orderBy('name')->get(),
             'faturas' => $conta->faturas()->with('plano')->latest('id')->limit(20)->get(),
-            'planos' => Plano::query()->orderBy('tipo')->orderBy('ordem')->get(),
+            'planos' => Plano::query()->orderBy('ordem')->get()->sortBy([['tipo', 'asc'], ['ordem', 'asc']])->values(),
             'faturacao' => app(Faturacao::class),
         ])->title($conta->nome);
     }

@@ -51,7 +51,7 @@ class Plano extends Component
     #[Computed]
     public function planos(): Collection
     {
-        return PlanoModel::query()->where('activo', true)->where('tipo', $this->conta->tipo)->orderBy('ordem')->get();
+        return PlanoModel::query()->where('activo', true)->doTipo($this->conta->tipo)->orderBy('ordem')->get();
     }
 
     #[Computed]
@@ -86,7 +86,7 @@ class Plano extends Component
     public function escolher(int $planoId): void
     {
         $this->authorize('gerir-conta');
-        $plano = PlanoModel::query()->where('activo', true)->where('tipo', $this->conta->tipo)->findOrFail($planoId);
+        $plano = PlanoModel::query()->where('activo', true)->doTipo($this->conta->tipo)->findOrFail($planoId);
 
         try {
             app(Faturacao::class)->pedir($this->conta, $plano, $this->ciclo, auth()->user());

@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * A plan the super-admin edits in /admin. `limites` holds the counts (null =
@@ -61,6 +63,18 @@ class Plano extends Model
         ]));
     }
 
+    /** False between uploading a release and applying its database update: plans then have no kind yet. */
+    public static function temTipos(): bool
+    {
+        return once(fn () => Schema::hasColumn('planos', 'tipo'));
+    }
+
+    /** Only the plans for this kind of conta (every plan while the column does not exist yet). */
+    public function scopeDoTipo(Builder $query, ?string $tipo): Builder
+    {
+        return self::temTipos() ? $query->where('tipo', $tipo ?: Conta::TIPO_ASSINATURAS) : $query;
+    }
+
     /** The free plan of invoicing contas. */
     public static function gratisFat(): self
     {
@@ -75,7 +89,7 @@ class Plano extends Model
     /** The free plan a conta of this type falls back to. */
     public static function gratisDe(?string $tipo): self
     {
-        return $tipo === Conta::TIPO_FATURACAO ? self::gratisFat() : self::gratis();
+        return $tipo === Conta::TIPO_FATURACAO && self::temTipos() ? self::gratisFat() : self::gratis();
     }
 
     public function deFaturacao(): bool

@@ -26,6 +26,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use RuntimeException;
 use Tests\TestCase;
@@ -269,5 +270,29 @@ class PlanosDominioEEmailTest extends TestCase
         $this->assertSame(3, Plano::query()->where('tipo', Conta::TIPO_FATURACAO)->count(), 'running it again adds nothing twice');
 
         collect(File::files($pasta))->sortByDesc(fn ($f) => $f->getMTime())->take(1)->each(fn ($f) => File::delete($f->getPathname()));
+    }
+
+    public function test_the_app_keeps_working_between_uploading_a_release_and_updating_the_database(): void
+    {
+        // What production looks like right after the files are extracted: the new columns are not there yet.
+        Schema::table('planos', fn ($t) => $t->dropColumn('tipo'));
+        Schema::table('contas', function ($t) {
+            $t->dropUnique(['dominio']);
+            $t->dropColumn('dominio');
+        });
+
+        $this->get(route('fat.painel'))->assertOk();
+        $this->get(route('conta.plano'))->assertOk();
+        $this->get(route('fat.configuracoes'))->assertOk();
+        $this->get(route('fat.faturas'))->assertOk();
+        $this->fatura();
+
+        $this->actingAs(User::factory()->create(['super_admin' => true]));
+        $this->get(route('admin.visao'))->assertOk();
+
+        auth()->logout();
+        $this->get('/')->assertOk();
+        $this->get('/login')->assertOk();
+        $this->get('https://faturas.rovuma.co.mz/login')->assertOk();
     }
 }

@@ -34,7 +34,7 @@ class ContaController extends Controller
         }
 
         return view('inicio', [
-            'planos' => Plano::query()->where('activo', true)->where('tipo', Conta::TIPO_ASSINATURAS)->orderBy('ordem')->get(),
+            'planos' => Plano::query()->where('activo', true)->doTipo(Conta::TIPO_ASSINATURAS)->orderBy('ordem')->get(),
             'diasTeste' => RegistoController::opcoes()['dias_teste'],
             'registoAberto' => RegistoController::opcoes()['aberto'],
             'moeda' => Configuracao::plataforma('faturacao', [])['moeda'] ?? 'MZN',

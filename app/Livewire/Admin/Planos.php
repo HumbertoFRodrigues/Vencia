@@ -139,7 +139,7 @@ class Planos extends Component
     public function render()
     {
         return view('livewire.admin.planos', [
-            'planos' => Plano::query()->withCount('contas')->orderBy('tipo')->orderBy('ordem')->get(),
+            'planos' => Plano::query()->withCount('contas')->orderBy('ordem')->get()->sortBy([['tipo', 'asc'], ['ordem', 'asc']])->values(),
             'moeda' => app(Faturacao::class)->moeda(),
         ]);
     }
