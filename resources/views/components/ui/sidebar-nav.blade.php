@@ -3,6 +3,8 @@
     'active' => null,
     'brand' => 'Vencia',
     'logoSrc' => null,
+    // A company's own (wide) logo: shown on its own, without the name beside it.
+    'logoLargo' => false,
 ])
 {{-- Collapse state lives as data-sidebar-collapsed on <html> (like data-theme
      for the theme toggle), not a class here — <html> sits outside what
@@ -11,8 +13,8 @@
      icon/label shows is pure CSS keyed off that attribute (see .sidebar-nav
      rules in components.css), same technique as ThemeToggle. --}}
 <nav {{ $attributes->class(['sidebar-nav']) }}>
-    <div class="sidebar-nav__brand">
-        <img src="{{ $logoSrc ?? asset('assets/logo-mark.png') }}" alt="" class="sidebar-nav__logo" />
+    <div class="sidebar-nav__brand {{ $logoLargo ? 'sidebar-nav__brand--empresa' : '' }}">
+        <img src="{{ $logoSrc ?? asset('assets/logo-mark.png') }}" alt="{{ $logoLargo ? $brand : '' }}" class="sidebar-nav__logo" />
         <span class="sidebar-nav__brand-name">{{ $brand }}</span>
     </div>
     {{ $switcher ?? '' }}

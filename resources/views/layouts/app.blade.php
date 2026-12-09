@@ -51,7 +51,7 @@
         </form>
     @endif
     <div class="app-shell">
-        <x-ui.sidebar-nav id="menu-principal" :items="$navItems" :active="$navActive">
+        <x-ui.sidebar-nav id="menu-principal" :items="$navItems" :active="$navActive" :brand="$marcaNome" :logo-src="$marcaLogo" :logo-largo="$marcaLogo !== null">
             <x-slot:switcher><x-ui.panel-switch :active="$painel" /></x-slot:switcher>
             <x-slot:footer>{{ match ($painel) { 'pessoal' => 'Painel privado — só tu vês', 'admin' => 'Administração da plataforma', default => $contaFaturacao ? 'Faturação' : 'Verificação diária às 07:00' } }}</x-slot:footer>
         </x-ui.sidebar-nav>

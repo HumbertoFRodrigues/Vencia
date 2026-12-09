@@ -8,6 +8,7 @@ use App\Http\Middleware\AreaDaConta;
 use App\Http\Middleware\DefinirConta;
 use App\Mail\TransporteBrevo;
 use App\Mail\TransportePhpMail;
+use App\Models\Configuracao;
 use App\Models\FatDocumento;
 use App\Models\Fatura;
 use App\Models\User;
@@ -25,6 +26,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -166,7 +168,16 @@ class AppServiceProvider extends ServiceProvider
                 $navActive = ['FA' => 'fat-faturas', 'PF' => 'fat-proformas', 'RC' => 'fat-recibos'][$aberto->tipo] ?? $navActive;
             }
 
+            // An invoicing conta works under its own logo (Configurações → Logótipo) in its Empresa area.
+            $marcaLogo = null;
+            if ($painel === 'empresa' && ContaActual::get()?->faturacao()) {
+                $logo = Configuracao::obter('empresa', [])['logo_path'] ?? null;
+                $marcaLogo = $logo && Storage::disk('public')->exists($logo) ? Storage::disk('public')->url($logo) : null;
+            }
+
             $view->with([
+                'marcaLogo' => $marcaLogo,
+                'marcaNome' => $marcaLogo ? (string) ContaActual::get()->nome : 'Vencia',
                 'navItems' => $navItems,
                 'navActive' => $navActive,
                 'contaFaturacao' => (bool) ContaActual::get()?->faturacao(),
