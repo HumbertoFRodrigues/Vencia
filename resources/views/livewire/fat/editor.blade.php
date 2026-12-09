@@ -26,9 +26,7 @@
                     wire:confirm="Emitir {{ $feminino ? 'esta' : 'este' }} {{ mb_strtolower($nomeTipo) }}? Recebe o número seguinte e deixa de poder ser {{ $feminino ? 'alterada' : 'alterado' }}.">Emitir</x-ui.button>
             @else
                 <x-ui.button variant="primary" icon="search" wire:click="preVisualizar">Ver</x-ui.button>
-                @if($doc->emitido())
-                    <button type="button" class="btn btn--secondary btn--md" onclick="venciaImprimir(@js(route('fat.documentos.pdf', $doc)))"><x-ui.icon name="printer" size="15" class="btn__icon" /> Imprimir</button>
-                @endif
+                @include('livewire.fat.partials.imprimir-baixar', ['url' => route('fat.documentos.pdf', $doc)])
                 <a class="btn btn--secondary btn--md" href="{{ route('fat.documentos.pdf', $doc) }}" target="_blank" rel="noopener"><x-ui.icon name="file-text" size="15" class="btn__icon" /> PDF original</a>
                 <a class="btn btn--secondary btn--md" href="{{ route('fat.documentos.pdf', [$doc, 'via' => 'duplicado']) }}" target="_blank" rel="noopener">Duplicado</a>
                 @if($doc->emitido())
@@ -383,7 +381,7 @@
             <iframe class="fat-previa__folha" title="Pré-visualização do documento" src="{{ route('fat.documentos.previa', $doc) }}?v={{ $previaVersao }}"></iframe>
             <x-slot:footer>
                 <a class="btn btn--secondary btn--sm" href="{{ route('fat.documentos.pdf', $doc) }}" target="_blank" rel="noopener"><x-ui.icon name="file-text" size="15" class="btn__icon" /> Abrir em PDF</a>
-                <a class="btn btn--secondary btn--sm" href="{{ route('fat.documentos.pdf', [$doc, 'descarregar' => 1]) }}"><x-ui.icon name="download" size="15" class="btn__icon" /> Descarregar</a>
+                @include('livewire.fat.partials.imprimir-baixar', ['url' => route('fat.documentos.pdf', $doc), 'formato' => 'sm'])
                 <x-ui.button size="sm" variant="primary" wire:click="$set('dialogoPrevia', false)">Fechar</x-ui.button>
             </x-slot:footer>
         </x-ui.dialog>

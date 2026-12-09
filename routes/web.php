@@ -170,11 +170,13 @@ Route::middleware(['auth', 'verified', DefinirConta::class, AreaDaConta::class.'
     Route::get('/documentos/{documento}/ver', [FatPdfController::class, 'previa'])->name('documentos.previa');
     Route::get('/documentos/{documento}/bordero', [FatPdfController::class, 'comprovativo'])->name('documentos.bordero');
     Route::get('/conciliacao', FatConciliacao::class)->name('conciliacao');
+    Route::get('/conciliacao/pdf', [FatPdfController::class, 'conciliacao'])->name('conciliacao.pdf');
 
     Route::get('/clientes', FatClientes::class)->name('clientes');
     Route::get('/clientes/{cliente}/extrato', [FatPdfController::class, 'extrato'])->name('clientes.extrato');
     Route::get('/servicos', FatArtigos::class)->name('artigos');
     Route::get('/em-aberto', FatEmAberto::class)->name('em-aberto');
+    Route::get('/em-aberto/pdf', [FatPdfController::class, 'porReceber'])->name('em-aberto.pdf');
     Route::get('/configuracoes', FatConfiguracoes::class)->middleware('can:gerir-negocio')->name('configuracoes');
 });
 

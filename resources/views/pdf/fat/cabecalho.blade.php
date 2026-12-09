@@ -22,11 +22,13 @@
             @endforeach
         </td>
         <td class="destinatario">
+            @unless($semDestinatario ?? false)
             {{ $t['saudacao'] }}<br>
             <strong>{{ $paraNome }}</strong><br>
             @foreach(array_filter(array_map('trim', preg_split('/\R/', (string) $paraMorada))) as $linha)
                 {{ $linha }}<br>
             @endforeach
+            @endunless
         </td>
     </tr>
 </table>

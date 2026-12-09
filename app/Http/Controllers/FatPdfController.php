@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Livewire\Fat\Conciliacao;
 use App\Models\FatCliente;
 use App\Models\FatDocumento;
 use App\Services\FatPdf;
@@ -27,6 +28,28 @@ class FatPdfController extends Controller
     public function extrato(Request $request, FatCliente $cliente): Response
     {
         return $this->pdf(app(FatPdf::class)->extrato($cliente), 'extrato-'.Str::slug($cliente->nome).'.pdf', $request);
+    }
+
+    /** What Conciliação shows (same year, month, client and tab), on paper. */
+    public function conciliacao(Request $request): Response
+    {
+        [$ano, $mes, $cliente, $tab] = [(string) $request->query('ano'), (string) $request->query('mes'), (string) $request->query('cliente'), (string) $request->query('tab', 'todas')];
+        $abas = ['todas' => 'todas as faturas', 'abertas' => 'por receber', 'parciais' => 'parcialmente pagas', 'vencidas' => 'vencidas', 'pagas' => 'pagas'];
+        $tab = isset($abas[$tab]) ? $tab : 'todas';
+
+        $filtro = implode(' · ', array_filter([
+            ctype_digit($mes) && isset(Conciliacao::MESES[(int) $mes]) ? Conciliacao::MESES[(int) $mes] : null,
+            ctype_digit($ano) ? 'Ano '.$ano : 'Todos os anos',
+            ctype_digit($cliente) ? FatCliente::query()->find((int) $cliente)?->nome : null,
+            ucfirst($abas[$tab]),
+        ]));
+
+        return $this->pdf(app(FatPdf::class)->conciliacao(Conciliacao::daAba(Conciliacao::faturasDe($ano, $mes, $cliente), $tab)->values(), $filtro), 'conciliacao-'.now()->format('Y-m-d').'.pdf', $request);
+    }
+
+    public function porReceber(Request $request): Response
+    {
+        return $this->pdf(app(FatPdf::class)->porReceber(), 'por-receber-'.now()->format('Y-m-d').'.pdf', $request);
     }
 
     /** The document as a web page (same template as the PDF), shown inside the preview dialog. */

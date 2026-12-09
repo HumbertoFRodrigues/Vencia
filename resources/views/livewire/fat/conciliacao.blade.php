@@ -9,6 +9,7 @@
 <div class="pilha fat-pagina">
     <x-ui.page-header eyebrow="Pagas e por pagar" title="Conciliação">
         <x-slot:actions>
+            @include('livewire.fat.partials.imprimir-baixar', ['url' => $urlPdf])
             <x-ui.button icon="download" wire:click="exportar">Exportar para Excel</x-ui.button>
             <a class="btn btn--primary btn--md" href="{{ route('fat.recibos.novo') }}" wire:navigate><x-ui.icon name="receipt" size="15" class="btn__icon" /> Registar recebimento</a>
         </x-slot:actions>

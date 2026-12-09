@@ -64,17 +64,23 @@ class Conciliacao extends Component
     /** The issued invoices of the chosen period and client, oldest first, with their receipts. */
     private function faturas(): Collection
     {
+        return self::faturasDe($this->ano, $this->mes, $this->cliente);
+    }
+
+    /** Shared with the PDF (FatPdfController::conciliacao), so the paper always shows what the screen shows. */
+    public static function faturasDe(string $ano, string $mes, string $cliente): Collection
+    {
         return FatDocumento::query()
             ->where(['tipo' => FatDocumento::FATURA, 'estado' => FatDocumento::EMITIDO])
-            ->when(ctype_digit($this->ano), fn ($q) => $q->whereYear('data', (int) $this->ano))
-            ->when(ctype_digit($this->mes) && isset(self::MESES[(int) $this->mes]), fn ($q) => $q->whereMonth('data', (int) $this->mes))
-            ->when(ctype_digit($this->cliente), fn ($q) => $q->where('fat_cliente_id', (int) $this->cliente))
+            ->when(ctype_digit($ano), fn ($q) => $q->whereYear('data', (int) $ano))
+            ->when(ctype_digit($mes) && isset(self::MESES[(int) $mes]), fn ($q) => $q->whereMonth('data', (int) $mes))
+            ->when(ctype_digit($cliente), fn ($q) => $q->where('fat_cliente_id', (int) $cliente))
             ->with(['recebimentos.recibo'])
             ->orderBy('data')->orderBy('numero')
             ->get();
     }
 
-    private function daAba(Collection $faturas, string $tab): Collection
+    public static function daAba(Collection $faturas, string $tab): Collection
     {
         return match ($tab) {
             'abertas' => $faturas->filter(fn (FatDocumento $f) => $f->emAberto() > 0),
@@ -93,7 +99,7 @@ class Conciliacao extends Component
 
     public function exportar(): StreamedResponse
     {
-        $linhas = $this->daAba($this->faturas(), $this->tab)->map(fn (FatDocumento $f) => [
+        $linhas = self::daAba($this->faturas(), $this->tab)->map(fn (FatDocumento $f) => [
             $f->referencia(),
             $f->data->format('d/m/Y'),
             $f->vencimento?->format('d/m/Y') ?? '',
@@ -117,12 +123,12 @@ class Conciliacao extends Component
     {
         $faturas = $this->faturas();
         $emMt = fn (FatDocumento $f, float $valor) => round($valor * (float) $f->cambio, 2);
-        $lista = $this->daAba($faturas, $this->tab)->values();
+        $lista = self::daAba($faturas, $this->tab)->values();
         $porPagina = 25;
 
         return view('livewire.fat.conciliacao', [
             'lista' => new LengthAwarePaginator($lista->forPage($this->getPage(), $porPagina), $lista->count(), $porPagina, $this->getPage()),
-            'contagens' => collect(['todas', 'abertas', 'parciais', 'vencidas', 'pagas'])->mapWithKeys(fn ($t) => [$t => $this->daAba($faturas, $t)->count()])->all(),
+            'contagens' => collect(['todas', 'abertas', 'parciais', 'vencidas', 'pagas'])->mapWithKeys(fn ($t) => [$t => self::daAba($faturas, $t)->count()])->all(),
             'faturado' => $faturas->sum(fn (FatDocumento $f) => (float) $f->total_mzn),
             // The money that actually came in: each receipt's amount at the receipt's own rate.
             'recebido' => $faturas->sum(fn (FatDocumento $f) => self::recibosDe($f)->sum(fn ($l) => round((float) $l->valor * (float) $l->recibo->cambio, 2))),
@@ -131,6 +137,7 @@ class Conciliacao extends Component
             'anos' => FatDocumento::query()->where('tipo', FatDocumento::FATURA)->whereNotNull('serie')->distinct()->orderByDesc('serie')->pluck('serie')
                 ->push((int) Carbon::today()->year)->unique()->sortDesc()->values(),
             'clientes' => FatCliente::query()->orderBy('nome')->get(['id', 'nome']),
+            'urlPdf' => route('fat.conciliacao.pdf', array_filter(['ano' => $this->ano, 'mes' => $this->mes, 'cliente' => $this->cliente, 'tab' => $this->tab === 'todas' ? '' : $this->tab])),
         ]);
     }
 }

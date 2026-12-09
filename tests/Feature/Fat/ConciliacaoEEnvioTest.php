@@ -260,4 +260,33 @@ class ConciliacaoEEnvioTest extends TestCase
 
         Carbon::setTestNow();
     }
+
+    public function test_every_listing_can_be_printed_and_downloaded_as_a_pdf(): void
+    {
+        $paga = $this->fatura(1000, Carbon::today()->toDateString());
+        $aberta = $this->fatura(500, Carbon::today()->toDateString());
+        app(FatDocumentos::class)->emitirRecibo($this->cliente, ['data' => Carbon::today()->toDateString(), 'moeda' => 'MZN'], [$paga->id => 1160]);
+
+        foreach ([
+            route('fat.conciliacao.pdf', ['ano' => Carbon::today()->year, 'tab' => 'pagas']),
+            route('fat.conciliacao.pdf'),
+            route('fat.em-aberto.pdf'),
+            route('fat.clientes.extrato', $this->cliente),
+            route('fat.documentos.pdf', $aberta),
+        ] as $url) {
+            $this->get($url)->assertOk()->assertHeader('Content-Type', 'application/pdf');
+            $this->assertStringStartsWith('attachment;', $this->get($url.(str_contains($url, '?') ? '&' : '?').'descarregar=1')->assertOk()->headers->get('Content-Disposition'));
+        }
+
+        // The buttons are on every screen that lists or shows documents.
+        foreach ([route('fat.painel'), route('fat.faturas'), route('fat.recibos'), route('fat.conciliacao'), route('fat.em-aberto'), route('fat.clientes'), route('fat.documentos.ver', $aberta)] as $pagina) {
+            $this->get($pagina)->assertOk()->assertSee('venciaImprimir(', false)->assertSee('descarregar=1', false);
+        }
+
+        // Another conta gets nothing of this one.
+        $outra = $this->outraConta();
+        ContaActual::definir($outra);
+        $outra->forceFill(['tipo' => Conta::TIPO_FATURACAO])->save();
+        $this->assertSame(0, Conciliacao::faturasDe('', '', '')->count());
+    }
 }

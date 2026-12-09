@@ -7,6 +7,7 @@
 <div class="pilha fat-pagina">
     <x-ui.page-header :eyebrow="$nFaturas.' '.($nFaturas === 1 ? 'fatura em aberto' : 'faturas em aberto')" title="Por receber">
         <x-slot:actions>
+            @include('livewire.fat.partials.imprimir-baixar', ['url' => route('fat.em-aberto.pdf')])
             <a class="btn btn--primary btn--md" href="{{ route('fat.recibos.novo') }}" wire:navigate><x-ui.icon name="receipt" size="15" class="btn__icon" /> Registar recebimento</a>
         </x-slot:actions>
     </x-ui.page-header>
@@ -22,6 +23,7 @@
             <x-slot:action>
                 <span style="display:flex;gap:8px;flex-wrap:wrap">
                     <a class="btn btn--secondary btn--sm" href="{{ route('fat.clientes.extrato', $g['clienteId']) }}" target="_blank" rel="noopener"><x-ui.icon name="file-text" size="15" class="btn__icon" /> Extrato</a>
+                    @include('livewire.fat.partials.imprimir-baixar', ['url' => route('fat.clientes.extrato', $g['clienteId']), 'formato' => 'icones', 'nome' => 'o extrato de '.$g['cliente']])
                     <a class="btn btn--secondary btn--sm" href="{{ route('fat.recibos.novo', ['cliente' => $g['clienteId']]) }}" wire:navigate><x-ui.icon name="receipt" size="15" class="btn__icon" /> Receber</a>
                 </span>
             </x-slot:action>

@@ -35,6 +35,7 @@
                     <td data-rotulo="" class="u-text-right" onclick="event.stopPropagation()" style="white-space:nowrap">
                         <a class="icon-btn icon-btn--ghost icon-btn--sm" href="{{ route('fat.faturas.nova', ['cliente' => $cl->id]) }}" wire:navigate title="Nova fatura para este cliente" aria-label="Nova fatura para {{ $cl->nome }}"><x-ui.icon name="plus" size="15" /></a>
                         <a class="icon-btn icon-btn--ghost icon-btn--sm" href="{{ route('fat.clientes.extrato', $cl) }}" target="_blank" rel="noopener" title="Extrato de valores em aberto (PDF)" aria-label="Extrato de {{ $cl->nome }}"><x-ui.icon name="file-text" size="15" /></a>
+                        @include('livewire.fat.partials.imprimir-baixar', ['url' => route('fat.clientes.extrato', $cl), 'formato' => 'icones', 'nome' => 'o extrato de '.$cl->nome])
                     </td>
                 </tr>
             @endforeach

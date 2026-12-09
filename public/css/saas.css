@@ -243,6 +243,7 @@ a.auth-card__brand { text-decoration: none; }
   .tabela-cartoes td:first-child { font-size: var(--text-body-size, 15px); padding-bottom: 5px !important; }
   .tabela-cartoes td > span, .tabela-cartoes td > a { min-width: 0; }
   .tabela-cartoes td[colspan] { display: block; text-align: left; }
+  .tabela-cartoes td[data-rotulo=""] { justify-content: flex-end; gap: 6px; }
 }
 /* Page actions wrap and fill the width on a phone instead of overflowing. */
 @media (max-width: 640px) {

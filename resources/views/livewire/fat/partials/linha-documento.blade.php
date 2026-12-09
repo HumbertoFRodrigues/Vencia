@@ -30,6 +30,7 @@
             <a class="icon-btn icon-btn--ghost icon-btn--sm" href="{{ route('fat.documentos.pdf', $d) }}" target="_blank" rel="noopener" title="Abrir o PDF" aria-label="Abrir o PDF de {{ $d->referencia() }}">
                 <x-ui.icon name="file-text" size="15" />
             </a>
+            @include('livewire.fat.partials.imprimir-baixar', ['url' => route('fat.documentos.pdf', $d), 'formato' => 'icones', 'nome' => $d->referencia()])
         @endunless
     </td>
 </tr>

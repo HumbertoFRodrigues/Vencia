@@ -7,6 +7,7 @@ use App\Models\FatCliente;
 use App\Models\FatDocumento;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -159,12 +160,75 @@ class FatPdf
         return $this->render('pdf.fat.extrato', $this->base() + ['cliente' => $cliente, 'faturas' => $faturas, 'ate' => $ate]);
     }
 
+    /**
+     * Paid against unpaid as a PDF: the invoices on screen in Conciliação, with what was received and what is missing.
+     *
+     * @param  Collection<int, FatDocumento>  $faturas  with recebimentos.recibo loaded
+     */
+    public function conciliacao(Collection $faturas, string $filtro): string
+    {
+        $n = fn ($v) => FatDocumentos::numero($v, 'pt');
+        $recibos = fn (FatDocumento $f) => $f->recebimentos->filter(fn ($l) => $l->recibo?->emitido());
+        $recebidoMt = fn (FatDocumento $f) => $recibos($f)->sum(fn ($l) => round((float) $l->valor * (float) $l->recibo->cambio, 2));
+        $faltaMt = fn (FatDocumento $f) => round($f->emAberto() * (float) $f->cambio, 2);
+
+        return $this->relatorio('CONCILIAÇÃO DE FATURAS', $filtro, [
+            ['Fatura', ''], ['Data', ''], ['Vencimento', ''], ['Cliente', ''], ['Moeda', ''], ['Total', 'd'], ['Recebido', 'd'], ['Falta', 'd'], ['Falta (MT)', 'd'], ['Situação', ''], ['Recibos', ''],
+        ], $faturas->map(fn (FatDocumento $f) => [
+            $f->referencia(), $f->data->format('d/m/Y'), $f->vencimento?->format('d/m/Y') ?? '—', $f->cliente_nome, self::moeda($f->moeda),
+            $n($f->total), $n($f->liquidado), $n($f->emAberto()), $n($faltaMt($f)), FatDocumento::SITUACOES[$f->situacao()][0],
+            $recibos($f)->map(fn ($l) => $l->recibo->referencia())->implode(', ') ?: '—',
+        ])->all(), [
+            ['Faturado ( MT )', $n($faturas->sum(fn (FatDocumento $f) => (float) $f->total_mzn))],
+            ['Recebido ( MT )', $n($faturas->sum($recebidoMt))],
+            ['Em falta ( MT )', $n($faturas->sum($faltaMt))],
+        ], $faturas->count().' '.($faturas->count() === 1 ? 'fatura' : 'faturas').'. Valores noutras moedas passados a meticais ao câmbio de cada documento.');
+    }
+
+    /** Who owes what as a PDF: every issued invoice not fully received, grouped by client, biggest debt first. */
+    public function porReceber(): string
+    {
+        $n = fn ($v) => FatDocumentos::numero($v, 'pt');
+        $emMt = fn (FatDocumento $f) => round($f->emAberto() * (float) $f->cambio, 2);
+        $faturas = FatDocumento::query()
+            ->where(['tipo' => FatDocumento::FATURA, 'estado' => FatDocumento::EMITIDO])->whereColumn('liquidado', '<', 'total')
+            ->orderBy('data')->orderBy('numero')->get();
+        $hoje = Carbon::today();
+
+        $linhas = [];
+        foreach ($faturas->groupBy('fat_cliente_id')->sortByDesc(fn (Collection $g) => $g->sum($emMt)) as $grupo) {
+            $linhas[] = ['grupo' => $grupo->first()->cliente_nome.' — '.$n($grupo->sum($emMt)).' MT'];
+            foreach ($grupo as $f) {
+                $dias = $f->vencimento && $f->vencimento->lt($hoje) ? (int) $f->vencimento->diffInDays($hoje) : 0;
+                $linhas[] = [
+                    $f->referencia(), $f->data->format('d/m/Y'), $f->vencimento?->format('d/m/Y') ?? '—', $dias > 0 ? $dias.' dias' : '—',
+                    self::moeda($f->moeda), $n($f->total), $n($f->emAberto()), $n($emMt($f)),
+                ];
+            }
+        }
+
+        $vencidas = $faturas->filter(fn (FatDocumento $f) => $f->situacao() === 'vencido');
+
+        return $this->relatorio('VALORES POR RECEBER', 'Faturas em aberto a '.$hoje->format('d/m/Y'), [
+            ['Fatura', ''], ['Data', ''], ['Vencimento', ''], ['Atraso', ''], ['Moeda', ''], ['Total', 'd'], ['Em aberto', 'd'], ['Em aberto (MT)', 'd'],
+        ], $linhas, [
+            ['Já vencido ( MT )', $n($vencidas->sum($emMt))],
+            ['Total por receber ( MT )', $n($faturas->sum($emMt))],
+        ], $faturas->count().' '.($faturas->count() === 1 ? 'fatura' : 'faturas').' de '.$faturas->groupBy('fat_cliente_id')->count().' cliente(s). Valores noutras moedas passados a meticais ao câmbio de emissão.');
+    }
+
+    /** An internal listing, always in Portuguese (the app's language), whatever language the documents go out in. */
+    private function relatorio(string $titulo, string $subtitulo, array $colunas, array $linhas, array $totais, string $nota): string
+    {
+        return $this->render('pdf.fat.relatorio', $this->base('pt') + compact('titulo', 'subtitulo', 'colunas', 'linhas', 'totais', 'nota'), 'landscape');
+    }
+
     /** What every document shares: the issuing company, its settings, the language and its texts. */
-    private function base(): array
+    private function base(?string $forcarIdioma = null): array
     {
         $empresa = Configuracao::obter('empresa', []);
         $fat = FatDocumentos::config();
-        $idioma = isset(self::TEXTOS[$fat['idioma']]) ? $fat['idioma'] : 'pt';
+        $idioma = $forcarIdioma ?? (isset(self::TEXTOS[$fat['idioma']]) ? $fat['idioma'] : 'pt');
 
         return [
             'empresa' => $empresa,
@@ -177,15 +241,15 @@ class FatPdf
         ];
     }
 
-    private function render(string $vista, array $dados): string
+    private function render(string $vista, array $dados, string $orientacao = 'portrait'): string
     {
-        $pdf = Pdf::loadView($vista, $dados)->setPaper('a4');
+        $pdf = Pdf::loadView($vista, $dados)->setPaper('a4', $orientacao);
         $pdf->render();
 
         // "Page 1/2" in the top right corner of every page.
         $dompdf = $pdf->getDomPDF();
         $fonte = $dompdf->getFontMetrics()->getFont('Helvetica');
-        $dompdf->getCanvas()->page_text(500, 28, $dados['t']['pagina'], $fonte, 7.5, [0.35, 0.37, 0.42]);
+        $dompdf->getCanvas()->page_text($orientacao === 'landscape' ? 745 : 500, 28, $dados['t']['pagina'], $fonte, 7.5, [0.35, 0.37, 0.42]);
 
         return $pdf->output();
     }
