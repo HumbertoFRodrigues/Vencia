@@ -6,6 +6,8 @@ use App\Enums\ServicoStatus;
 use App\Models\Cliente;
 use App\Models\Conta;
 use App\Models\Convite;
+use App\Models\FatCliente;
+use App\Models\FatDocumento;
 use App\Models\Plano;
 use App\Models\Servico;
 use App\Support\ContaActual;
@@ -26,6 +28,17 @@ class Limites
         return $this->conta()?->planoEfectivo() ?? Plano::gratis();
     }
 
+    /** The counted limits and switches that apply to the current conta's kind of plan. */
+    public function limitesDoPlano(): array
+    {
+        return Plano::limitesDe($this->conta()?->tipo);
+    }
+
+    public function funcoesDoPlano(): array
+    {
+        return Plano::funcoesDe($this->conta()?->tipo);
+    }
+
     public function uso(string $chave): int
     {
         return match ($chave) {
@@ -34,6 +47,10 @@ class Limites
             'membros' => $this->conta()
                 ? $this->conta()->membros()->count() + Convite::query()->where('conta_id', $this->conta()->id)->pendentes()->count()
                 : 0,
+            'fat_clientes' => FatCliente::query()->count(),
+            'fat_documentos' => FatDocumento::query()
+                ->whereIn('tipo', [FatDocumento::FATURA, FatDocumento::PROFORMA])->whereNotNull('numero')
+                ->whereBetween('emitido_em', [now()->startOfMonth(), now()->endOfMonth()])->count(),
             default => 0,
         };
     }
@@ -61,15 +78,18 @@ class Limites
     /** The toast shown when a limit stops an action. */
     public function aviso(string $chave): array
     {
-        $nome = mb_strtolower(Plano::LIMITES[$chave] ?? Plano::FUNCOES[$chave] ?? $chave);
+        return ['title' => 'Limite do plano '.$this->plano()->nome, 'body' => $this->motivo($chave), 'tone' => 'warning'];
+    }
+
+    /** One sentence saying what the plan stops and where to change it. */
+    public function motivo(string $chave): string
+    {
+        $nomes = Plano::LIMITES_FAT + Plano::FUNCOES_FAT + Plano::LIMITES + Plano::FUNCOES;
+        $nome = mb_strtolower($nomes[$chave] ?? $chave);
         $limite = $this->plano()->limite($chave);
 
-        return [
-            'title' => 'Limite do plano '.$this->plano()->nome,
-            'body' => $limite !== null
-                ? "O teu plano inclui até {$limite} {$nome}. Passa para o Pro em Plano para continuar."
-                : "{$this->plano()->nome} não inclui: {$nome}. Passa para o Pro em Plano.",
-            'tone' => 'warning',
-        ];
+        return $limite !== null
+            ? "O plano {$this->plano()->nome} inclui até {$limite} {$nome}. Escolhe um plano maior em Plano para continuar."
+            : "O plano {$this->plano()->nome} não inclui: {$nome}. Vê os planos em Plano.";
     }
 }

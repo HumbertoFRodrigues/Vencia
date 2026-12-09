@@ -172,9 +172,9 @@ class Faturacao
     {
         $resumo = ['avisos' => 0, 'expiradas' => 0];
         $hoje = Carbon::today();
-        $gratis = Plano::gratis();
 
-        Conta::query()->whereNotNull('plano_ate')->with('plano')->lazyById(200)->each(function (Conta $conta) use (&$resumo, $hoje, $gratis): void {
+        Conta::query()->whereNotNull('plano_ate')->with('plano')->lazyById(200)->each(function (Conta $conta) use (&$resumo, $hoje): void {
+            $gratis = Plano::gratisDe($conta->tipo);
             $dias = (int) $hoje->diffInDays($conta->plano_ate, false);
 
             if ($dias < 0) {
@@ -196,7 +196,7 @@ class Faturacao
                     $conta->forceFill(['avisos_plano' => array_merge($conta->avisos_plano ?? [], [$chave])])->save();
                     $this->avisarDono($conta, $conta->em_teste ? 'O teu período de teste está a acabar' : 'O teu plano está a acabar', [
                         'O plano '.($conta->plano?->nome ?? '').' da conta '.$conta->nome.' termina a '.$conta->plano_ate->format('d/m/Y').'.',
-                        'Para continuar sem interrupção, renova em Plano. Se não renovares, a conta passa para o plano Grátis e os dados ficam guardados.',
+                        'Para continuar sem interrupção, renova em Plano. Se não renovares, a conta passa para o plano '.Plano::gratisDe($conta->tipo)->nome.' e os dados ficam guardados.',
                     ], route('conta.plano'));
                     $resumo['avisos']++;
 

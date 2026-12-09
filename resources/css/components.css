@@ -807,3 +807,9 @@
 .sidebar-nav__grupo { display: block; padding: 14px 10px 4px; font-size: 11px; font-weight: var(--weight-semibold); text-transform: uppercase; letter-spacing: .06em; color: var(--text-faint); }
 .sidebar-nav__list > .sidebar-nav__grupo:first-child { padding-top: 4px; }
 [data-sidebar-collapsed] .sidebar-nav__grupo { height: 1px; padding: 0; margin: 8px 10px; overflow: hidden; color: transparent; background: var(--border-subtle); }
+
+/* A company's own logo at the top of the menu (invoicing contas): wide, on its own, on a light plate so it reads in dark mode too. */
+.sidebar-nav__brand--empresa { padding: 6px 8px; background: #fff; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); justify-content: center; }
+.sidebar-nav__brand--empresa .sidebar-nav__logo { width: auto; max-width: 100%; height: auto; max-height: 46px; border-radius: 0; }
+.sidebar-nav__brand--empresa .sidebar-nav__brand-name { display: none; }
+[data-sidebar-collapsed] .sidebar-nav__brand--empresa { padding: 3px; }

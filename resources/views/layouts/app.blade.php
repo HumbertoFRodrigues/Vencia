@@ -51,14 +51,14 @@
         </form>
     @endif
     <div class="app-shell">
-        <x-ui.sidebar-nav id="menu-principal" :items="$navItems" :active="$navActive">
+        <x-ui.sidebar-nav id="menu-principal" :items="$navItems" :active="$navActive" :brand="$marcaNome" :logo-src="$marcaLogo" :logo-largo="$marcaLogo !== null">
             <x-slot:switcher><x-ui.panel-switch :active="$painel" /></x-slot:switcher>
-            <x-slot:footer>{{ match ($painel) { 'pessoal' => 'Painel privado — só tu vês', 'admin' => 'Administração da plataforma', default => 'Verificação diária às 07:00' } }}</x-slot:footer>
+            <x-slot:footer>{{ match ($painel) { 'pessoal' => 'Painel privado — só tu vês', 'admin' => 'Administração da plataforma', default => $contaFaturacao ? 'Faturação' : 'Verificação diária às 07:00' } }}</x-slot:footer>
         </x-ui.sidebar-nav>
         <div class="nav-scrim" data-nav-close aria-hidden="true"></div>
 
         <div class="app-shell__main">
-            <x-ui.top-bar :search="$painel === 'empresa'" :bell="$painel === 'empresa'" />
+            <x-ui.top-bar :search="$painel === 'empresa' && ! $contaFaturacao" :bell="$painel === 'empresa' && ! $contaFaturacao" />
 
             <main class="app-shell__content">
                 <div class="app-shell__content-inner">
@@ -92,6 +92,48 @@
     </div>
 
     <livewire:shared.toast-host />
+
+    {{-- Numbers typed the Portuguese way ("1.234,50") or with a dot, read and
+         shown the same way in the browser as App\Support\Valor does on the
+         server. Used by the invoicing pages to total up while typing. --}}
+    <script data-navigate-once>
+        // Sends a PDF of ours straight to the printer. On a phone or tablet (no reliable
+        // way to print a hidden frame) it opens the PDF, where the system's own Print is.
+        window.venciaImprimir = function (url) {
+            if (window.matchMedia('(pointer: coarse)').matches) { window.open(url, '_blank'); return; }
+            var antigo = document.getElementById('vencia-imprimir');
+            if (antigo) antigo.remove();
+            fetch(url, { credentials: 'same-origin' }).then(function (r) {
+                if (!r.ok) throw new Error(r.status);
+                return r.blob();
+            }).then(function (pdf) {
+                var f = document.createElement('iframe');
+                f.id = 'vencia-imprimir';
+                f.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0';
+                f.onload = function () {
+                    setTimeout(function () {
+                        try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { window.open(url, '_blank'); }
+                    }, 300);
+                };
+                f.src = URL.createObjectURL(pdf);
+                document.body.appendChild(f);
+            }).catch(function () { window.open(url, '_blank'); });
+        };
+        window.venciaNumeros = {
+            num: function (v) {
+                var t = String(v == null ? '' : v).replace(/[\s ]/g, '');
+                if (t.indexOf(',') !== -1) t = t.replace(/\./g, '').replace(',', '.');
+                else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
+                var n = parseFloat(t);
+                return isFinite(n) ? n : 0;
+            },
+            r2: function (n) { return Math.round((n + Number.EPSILON) * 100) / 100; },
+            fmt: function (n) {
+                var s = Math.abs(n).toFixed(2).split('.');
+                return (n < 0 ? '-' : '') + s[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + s[1];
+            },
+        };
+    </script>
 
     {{-- Inactivity: after config('session.inactividade') minutes without
          using the app the session ends (TerminarSessaoInactiva on the

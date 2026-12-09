@@ -385,3 +385,11 @@ body:has(#ciclo-anual:checked) .preco__valor .so-anual { display: inline-flex; }
 .legal h2 { margin: 32px 0 10px; font-size: 1.125rem; color: var(--text-strong); }
 .legal p, .legal li { font-size: 1rem; line-height: 1.75; color: var(--text-body); }
 .legal ul { padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
+
+/* Sign-in pages reached through a company's own domain: its logo and name, not Vencia's. */
+.acesso__marca--empresa { justify-content: center; align-items: center; text-align: center; }
+.acesso__empresa { display: flex; flex-direction: column; align-items: center; gap: 18px; max-width: 420px; }
+.acesso__empresa img { max-width: 280px; max-height: 140px; background: #fff; border-radius: 14px; padding: 16px 20px; }
+.acesso__empresa h2 { margin: 0; color: #fff; }
+.acesso__empresa p { margin: 0; color: rgba(255,255,255,.82); }
+.acesso__logo--empresa img { width: auto; height: 40px; max-width: 200px; }

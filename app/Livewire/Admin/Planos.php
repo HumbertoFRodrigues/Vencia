@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin;
 
 use App\Models\ActividadeAdmin;
+use App\Models\Conta;
 use App\Models\Plano;
 use App\Services\Faturacao;
 use App\Support\Valor;
@@ -22,6 +23,9 @@ class Planos extends Component
     public ?int $editandoId = null;
 
     public bool $aberto = false;
+
+    /** Which kind of conta the plan is for (App\Models\Conta::TIPOS). Fixed once the plan exists. */
+    public string $tipo = Conta::TIPO_ASSINATURAS;
 
     public string $nome = '';
 
@@ -49,11 +53,26 @@ class Planos extends Component
         $this->descricao = '';
         $this->precoMensal = '0';
         $this->precoAnual = '0';
-        $this->limites = array_fill_keys(array_keys(Plano::LIMITES), '');
-        $this->funcoes = array_fill_keys(array_keys(Plano::FUNCOES), false);
+        $this->tipo = Conta::TIPO_ASSINATURAS;
+        $this->prepararCampos();
         $this->activo = true;
         $this->ordem = (int) Plano::query()->max('ordem') + 1;
         $this->aberto = true;
+    }
+
+    /** Empty limits and switches for the chosen kind of plan. */
+    private function prepararCampos(): void
+    {
+        $this->limites = array_fill_keys(array_keys(Plano::limitesDe($this->tipo)), '');
+        $this->funcoes = array_fill_keys(array_keys(Plano::funcoesDe($this->tipo)), false);
+    }
+
+    public function updatedTipo(): void
+    {
+        if ($this->editandoId || ! isset(Conta::TIPOS[$this->tipo])) {
+            $this->tipo = $this->editandoId ? Plano::query()->findOrFail($this->editandoId)->tipo : Conta::TIPO_ASSINATURAS;
+        }
+        $this->prepararCampos();
     }
 
     public function editar(int $id): void
@@ -65,8 +84,9 @@ class Planos extends Component
         $this->descricao = (string) $plano->descricao;
         $this->precoMensal = (string) (float) $plano->preco_mensal;
         $this->precoAnual = (string) (float) $plano->preco_anual;
-        $this->limites = collect(Plano::LIMITES)->mapWithKeys(fn ($n, $k) => [$k => $plano->limite($k) === null ? '' : (string) $plano->limite($k)])->all();
-        $this->funcoes = collect(Plano::FUNCOES)->mapWithKeys(fn ($n, $k) => [$k => $plano->permite($k)])->all();
+        $this->tipo = $plano->tipo;
+        $this->limites = collect(Plano::limitesDe($plano->tipo))->mapWithKeys(fn ($n, $k) => [$k => $plano->limite($k) === null ? '' : (string) $plano->limite($k)])->all();
+        $this->funcoes = collect(Plano::funcoesDe($plano->tipo))->mapWithKeys(fn ($n, $k) => [$k => (bool) ($plano->limites[$k] ?? false)])->all();
         $this->activo = $plano->activo;
         $this->ordem = $plano->ordem;
         $this->aberto = true;
@@ -91,10 +111,14 @@ class Planos extends Component
             'ordem' => ['required', 'integer', 'min:0', 'max:999'],
         ], [], ['precoMensal' => 'preço mensal', 'precoAnual' => 'preço anual', 'limites.*' => 'limite']);
 
-        $plano = $this->editandoId ? Plano::query()->findOrFail($this->editandoId) : new Plano(['slug' => Str::slug($this->nome).'-'.Str::lower(Str::random(4))]);
+        $plano = $this->editandoId
+            ? Plano::query()->findOrFail($this->editandoId)
+            : new Plano(['slug' => Str::slug($this->nome).'-'.Str::lower(Str::random(4)), 'tipo' => isset(Conta::TIPOS[$this->tipo]) ? $this->tipo : Conta::TIPO_ASSINATURAS]);
 
-        // The free plan is every conta's fallback: it stays free and available.
-        $gratis = $plano->slug === 'gratis';
+        // The free plans are every conta's fallback: they stay free and available.
+        $gratis = in_array($plano->slug, ['gratis', 'fat-gratis'], true);
+        $this->limites = array_intersect_key($this->limites, Plano::limitesDe($plano->tipo));
+        $this->funcoes = array_intersect_key($this->funcoes, Plano::funcoesDe($plano->tipo));
 
         $plano->fill([
             'nome' => $this->nome,
@@ -115,7 +139,7 @@ class Planos extends Component
     public function render()
     {
         return view('livewire.admin.planos', [
-            'planos' => Plano::query()->withCount('contas')->orderBy('ordem')->get(),
+            'planos' => Plano::query()->withCount('contas')->orderBy('ordem')->get()->sortBy([['tipo', 'asc'], ['ordem', 'asc']])->values(),
             'moeda' => app(Faturacao::class)->moeda(),
         ]);
     }

@@ -10,6 +10,8 @@ use App\Models\User;
 use App\Services\DadosDaConta;
 use App\Services\Equipa as EquipaService;
 use App\Services\Faturacao;
+use App\Support\Dominio;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
@@ -27,6 +29,8 @@ class ContaDetalhe extends Component
     #[Locked]
     public int $contaId;
 
+    public string $dominio = '';
+
     public string $planoId = '';
 
     public string $planoAte = '';
@@ -37,6 +41,8 @@ class ContaDetalhe extends Component
 
     public string $nome = '';
 
+    public string $tipo = Conta::TIPO_ASSINATURAS;
+
     public string $novoMembroEmail = '';
 
     public string $novoMembroPapel = 'gestor';
@@ -45,7 +51,9 @@ class ContaDetalhe extends Component
     {
         $this->contaId = $conta->id;
         $this->nome = $conta->nome;
+        $this->tipo = $conta->tipo ?: Conta::TIPO_ASSINATURAS;
         $this->planoId = (string) $conta->plano_id;
+        $this->dominio = (string) ($conta->dominio ?? '');
         $this->planoAte = $conta->plano_ate?->toDateString() ?? '';
     }
 
@@ -76,6 +84,62 @@ class ContaDetalhe extends Component
         $this->dispatch('toast', title: 'Plano actualizado', body: $conta->nome.' — '.$plano->nome, tone: 'success');
     }
 
+    /**
+     * What the conta's Empresa area is: subscriptions with renewals, or
+     * invoicing. Changing it deletes nothing: each type keeps its own data
+     * and the other one is simply not shown.
+     */
+    public function guardarTipo(): void
+    {
+        $this->validate(['tipo' => ['required', Rule::in(array_keys(Conta::TIPOS))]], [], ['tipo' => 'tipo de conta']);
+        $conta = $this->conta();
+
+        try {
+            $conta->forceFill(['tipo' => $this->tipo])->save();
+        } catch (QueryException) {
+            $this->dispatch('toast', title: 'Falta actualizar a base de dados', body: 'Em Visão geral → Estado do sistema, clica em "Actualizar a base de dados" e tenta de novo.', tone: 'warning');
+
+            return;
+        }
+
+        ActividadeAdmin::registar('conta.tipo', 'conta:'.$conta->id, Conta::TIPOS[$this->tipo]);
+        $this->dispatch('toast', title: 'Tipo de conta actualizado', body: $conta->nome.' — '.Conta::TIPOS[$this->tipo], tone: 'success');
+    }
+
+    /** The conta's own domain, set here once it has been added on the server (or cleared). */
+    public function guardarDominio(): void
+    {
+        $conta = $this->conta();
+        $novo = Dominio::normalizar($this->dominio);
+        $antigo = $conta->dominio;
+
+        if ($novo !== '' && (! Dominio::valido($novo) || Dominio::daPlataforma($novo))) {
+            $this->addError('dominio', 'Escreve um domínio do cliente, por exemplo faturas.empresa.co.mz.');
+
+            return;
+        }
+        if ($novo !== '' && Conta::query()->where('dominio', $novo)->whereKeyNot($conta->id)->exists()) {
+            $this->addError('dominio', 'Este domínio já está ligado a outra conta.');
+
+            return;
+        }
+
+        try {
+            $conta->forceFill(['dominio' => $novo ?: null])->save();
+        } catch (QueryException) {
+            $this->dispatch('toast', title: 'Falta actualizar a base de dados', body: 'Em Visão geral → Estado do sistema, clica em "Actualizar a base de dados" e tenta de novo.', tone: 'warning');
+
+            return;
+        }
+
+        Dominio::esquecer($antigo);
+        Dominio::esquecer($novo);
+        $this->dominio = $novo;
+        $this->resetErrorBag('dominio');
+        ActividadeAdmin::registar('conta.dominio', 'conta:'.$conta->id, $novo !== '' ? $novo : 'removido ('.$antigo.')');
+        $this->dispatch('toast', title: $novo !== '' ? 'Domínio guardado' : 'Domínio removido', body: $conta->nome.($novo !== '' ? ' — '.$novo : ''), tone: 'success');
+    }
+
     public function guardarNome(): void
     {
         $this->validate(['nome' => ['required', 'string', 'max:120']], [], ['nome' => 'nome']);
@@ -94,7 +158,7 @@ class ContaDetalhe extends Component
     {
         abort_unless(in_array($dias, [7, 14, 30], true), 422);
         $conta = $this->conta();
-        $pro = Plano::query()->where('slug', 'pro')->firstOrFail();
+        $pro = Plano::query()->where('slug', $conta->faturacao() ? 'fat-pro' : 'pro')->first() ?? Plano::query()->where('slug', 'pro')->firstOrFail();
 
         $base = $conta->plano_id === $pro->id && $conta->plano_ate && $conta->plano_ate->gte(Carbon::today())
             ? $conta->plano_ate->copy()
@@ -110,8 +174,8 @@ class ContaDetalhe extends Component
 
         $this->planoId = (string) $pro->id;
         $this->planoAte = $ate->toDateString();
-        ActividadeAdmin::registar('conta.dias_oferecidos', 'conta:'.$conta->id, '+'.$dias.' dias de Pro, até '.$ate->format('d/m/Y'));
-        $this->dispatch('toast', title: '+'.$dias.' dias de Pro', body: $conta->nome.' até '.$ate->format('d/m/Y'), tone: 'success');
+        ActividadeAdmin::registar('conta.dias_oferecidos', 'conta:'.$conta->id, '+'.$dias.' dias de '.$pro->nome.', até '.$ate->format('d/m/Y'));
+        $this->dispatch('toast', title: '+'.$dias.' dias de '.$pro->nome, body: $conta->nome.' até '.$ate->format('d/m/Y'), tone: 'success');
     }
 
     public function mudarPapelMembro(int $userId, string $papel): void
@@ -225,7 +289,7 @@ class ContaDetalhe extends Component
             'conta' => $conta,
             'membros' => $conta->membros()->orderBy('name')->get(),
             'faturas' => $conta->faturas()->with('plano')->latest('id')->limit(20)->get(),
-            'planos' => Plano::query()->orderBy('ordem')->get(),
+            'planos' => Plano::query()->orderBy('ordem')->get()->sortBy([['tipo', 'asc'], ['ordem', 'asc']])->values(),
             'faturacao' => app(Faturacao::class),
         ])->title($conta->nome);
     }

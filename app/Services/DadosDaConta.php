@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -116,10 +117,20 @@ class DadosDaConta
             Historico::withoutGlobalScope('conta')->where('conta_id', $conta->id)->toBase()->delete();
             Servico::withoutGlobalScope('conta')->where('conta_id', $conta->id)->delete();
             Cliente::withoutGlobalScope('conta')->where('conta_id', $conta->id)->delete();
+
+            // Invoicing (fat_*): what receipts settled first, then the documents (their lines go with them),
+            // then the clients and catalogue they pointed to. Skipped on a database not yet updated.
+            if (Schema::hasTable('fat_documentos')) {
+                foreach (['fat_liquidacoes', 'fat_documentos', 'fat_clientes', 'fat_artigos', 'fat_series'] as $tabela) {
+                    DB::table($tabela)->where('conta_id', $conta->id)->delete();
+                }
+            }
+
             $conta->delete();
         });
 
         Storage::disk('public')->deleteDirectory('contas/'.$conta->id);
+        Storage::disk('local')->deleteDirectory('fat/'.$conta->id);
         foreach ($faturas as $faturaId) {
             Storage::disk('local')->deleteDirectory('faturas/'.$faturaId);
         }

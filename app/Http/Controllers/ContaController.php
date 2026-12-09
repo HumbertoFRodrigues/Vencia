@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Enums\Papel;
 use App\Http\Controllers\Auth\RegistoController;
 use App\Models\Configuracao;
+use App\Models\Conta;
 use App\Models\Plano;
 use App\Services\PrepararConta;
+use App\Support\Dominio;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -26,8 +28,13 @@ class ContaController extends Controller
             return redirect()->route('dashboard');
         }
 
+        // On a company's own domain there is no public site: the door is the sign-in page.
+        if (Dominio::conta()) {
+            return redirect()->route('login');
+        }
+
         return view('inicio', [
-            'planos' => Plano::query()->where('activo', true)->orderBy('ordem')->get(),
+            'planos' => Plano::query()->where('activo', true)->doTipo(Conta::TIPO_ASSINATURAS)->orderBy('ordem')->get(),
             'diasTeste' => RegistoController::opcoes()['dias_teste'],
             'registoAberto' => RegistoController::opcoes()['aberto'],
             'moeda' => Configuracao::plataforma('faturacao', [])['moeda'] ?? 'MZN',

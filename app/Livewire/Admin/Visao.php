@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin;
 
+use App\Models\ActividadeAdmin;
 use App\Models\Configuracao;
 use App\Models\Conta;
 use App\Models\Fatura;
@@ -11,11 +12,15 @@ use App\Services\CopiaSeguranca;
 use App\Services\Faturacao;
 use App\Support\Tarefas;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Throwable;
 
 /** The platform at a glance: contas, paying customers, this month's revenue, invoices waiting. */
 #[Layout('layouts.app')]
@@ -26,9 +31,9 @@ class Visao extends Component
     public function numeros(): array
     {
         $hoje = Carbon::today();
-        $gratis = Plano::gratis()->id;
+        $gratis = Plano::query()->where('preco_mensal', '<=', 0)->where('preco_anual', '<=', 0)->pluck('id')->push(Plano::gratis()->id)->unique()->all();
 
-        $pagantes = Conta::query()->where('plano_id', '!=', $gratis)->where('em_teste', false)
+        $pagantes = Conta::query()->whereNotIn('plano_id', $gratis)->where('em_teste', false)
             ->where(fn ($q) => $q->whereNull('plano_ate')->orWhere('plano_ate', '>=', $hoje));
 
         return [
@@ -118,11 +123,79 @@ class Visao extends Component
             'titulo' => 'Pasta storage com escrita',
             'detalhe' => is_writable(storage_path('logs')) ? 'PHP '.PHP_VERSION.' · '.config('pagamentos.gateway').' (pagamento dos planos)' : 'O servidor não consegue escrever em storage/: dá permissão 755.',
         ];
+        $linhas[] = $this->estadoBaseDeDados();
         $linhas[] = $this->estadoExtensoes();
         $linhas[] = $this->estadoUploads();
         $linhas[] = $this->ultimoErro();
 
         return $linhas;
+    }
+
+    /** Migrations shipped with an update but not applied yet (the hosting has no terminal to run them). */
+    private function migracoesPendentes(): array
+    {
+        try {
+            $migrator = app('migrator');
+            if (! $migrator->repositoryExists()) {
+                return [];
+            }
+
+            return array_values(array_diff(array_keys($migrator->getMigrationFiles(database_path('migrations'))), $migrator->getRepository()->getRan()));
+        } catch (Throwable) {
+            return [];
+        }
+    }
+
+    private function estadoBaseDeDados(): array
+    {
+        $pendentes = $this->migracoesPendentes();
+
+        return [
+            'ok' => $pendentes === [],
+            'titulo' => 'Base de dados',
+            'detalhe' => $pendentes === []
+                ? 'Actualizada.'
+                : 'A última actualização da Vencia trouxe '.count($pendentes).' '.(count($pendentes) === 1 ? 'alteração' : 'alterações').' à base de dados que ainda não '.(count($pendentes) === 1 ? 'foi aplicada' : 'foram aplicadas').'. Faz primeiro uma cópia de segurança (Plataforma) e depois actualiza.',
+            'accao' => $pendentes === [] ? null : ['metodo' => 'actualizarBaseDeDados', 'texto' => 'Actualizar a base de dados'],
+        ];
+    }
+
+    /** Runs the pending migrations: what `php artisan migrate` would do on a server with a terminal. */
+    public function actualizarBaseDeDados(): void
+    {
+        Gate::authorize('super-admin');
+        $pendentes = $this->migracoesPendentes();
+
+        if ($pendentes === []) {
+            $this->dispatch('toast', title: 'A base de dados já está actualizada', tone: 'info');
+
+            return;
+        }
+
+        // The system holds real data: nothing is changed before a full copy is on disk.
+        try {
+            @set_time_limit(300);
+            $copia = basename(app(CopiaSeguranca::class)->criar());
+        } catch (Throwable $e) {
+            Log::error('Cópia antes de actualizar a base de dados falhou: '.$e->getMessage());
+            $this->dispatch('toast', title: 'Nada foi alterado', body: 'Não foi possível fazer a cópia de segurança antes de actualizar: '.Str::limit($e->getMessage(), 160), tone: 'danger');
+
+            return;
+        }
+
+        try {
+            Artisan::call('migrate', ['--force' => true]);
+        } catch (Throwable $e) {
+            Log::error('Falha a actualizar a base de dados: '.$e->getMessage());
+            ActividadeAdmin::registar('plataforma.base_de_dados', null, 'Falhou: '.$e->getMessage());
+            $this->dispatch('toast', title: 'A actualização falhou', body: Str::limit($e->getMessage(), 220), tone: 'danger');
+
+            return;
+        }
+
+        unset($this->estado);
+        ActividadeAdmin::registar('plataforma.base_de_dados', null, count($pendentes).' alteração(ões) aplicada(s): '.implode(', ', $pendentes).'. Cópia feita antes: '.$copia);
+        $this->dispatch('toast', title: 'Base de dados actualizada', body: count($pendentes).' '.(count($pendentes) === 1 ? 'alteração aplicada' : 'alterações aplicadas').'. Foi guardada uma cópia de segurança antes ('.$copia.').', tone: 'success');
     }
 
     /** PHP extensions the hosting must have on (cPanel → Select PHP Version → Extensions). */

@@ -6,11 +6,11 @@
 @endphp
 
 <div class="pilha">
-    <x-ui.page-header eyebrow="{{ $conta->nome }}" title="Plano e faturação" />
+    <x-ui.page-header :eyebrow="$conta->nome" title="Plano e faturação" />
 
     @if($conta->em_teste && $conta->plano_ate)
         <div class="faixa-teste">
-            <span>Estás a experimentar o plano {{ $efectivo->nome }} até {{ $conta->plano_ate->format('d/m/Y') }}. Depois a conta passa para Grátis, a não ser que escolhas um plano.</span>
+            <span>Estás a experimentar o plano {{ $efectivo->nome }} até {{ $conta->plano_ate->format('d/m/Y') }}. Depois a conta passa para {{ \App\Models\Plano::gratisDe($conta->tipo)->nome }}, a não ser que escolhas um plano.</span>
         </div>
     @endif
 

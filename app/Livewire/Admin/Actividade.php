@@ -25,6 +25,7 @@ class Actividade extends Component
         'conta.reactivada' => 'Conta reactivada',
         'conta.apagada' => 'Conta apagada',
         'conta.nome' => 'Nome da conta mudado',
+        'conta.dominio' => 'Domínio da conta mudado',
         'conta.dias_oferecidos' => 'Dias de Pro oferecidos',
         'conta.membro_papel' => 'Papel de membro mudado',
         'conta.membro_removido' => 'Membro removido',
@@ -45,6 +46,9 @@ class Actividade extends Component
         'plataforma.copia' => 'Cópia de segurança',
         'plataforma.mpesa' => 'M-Pesa automático',
         'plataforma.anuncios' => 'Anúncios (AdSense)',
+        'plataforma.base_de_dados' => 'Base de dados actualizada',
+        'conta.tipo' => 'Tipo de conta mudado',
+        'conta.criada_faturacao' => 'Conta de faturação criada',
     ];
 
     public function render()
