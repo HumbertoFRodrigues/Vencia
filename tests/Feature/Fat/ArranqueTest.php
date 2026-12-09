@@ -94,6 +94,19 @@ class ArranqueTest extends TestCase
         $this->assertNull(User::query()->where('email', 'novo@b.mz')->first());
     }
 
+    public function test_the_super_admin_may_choose_the_first_password(): void
+    {
+        $this->actingAs(User::factory()->create(['super_admin' => true]));
+
+        Livewire::test(Contas::class)->call('abrirNova')
+            ->set('novaEmpresa', 'Empresa C')->set('novaEmail', 'dono@c.mz')->set('novaPassword', 'curta')
+            ->call('criarFaturacao')->assertHasErrors(['novaPassword'])
+            ->set('novaPassword', 'Escolhida123')->call('criarFaturacao')->assertHasNoErrors()
+            ->assertSet('criada.password', 'Escolhida123');
+
+        $this->assertTrue(Hash::check('Escolhida123', User::query()->where('email', 'dono@c.mz')->sole()->password));
+    }
+
     public function test_only_the_super_admin_can_create_one(): void
     {
         $this->actingAs(User::factory()->create());

@@ -35,6 +35,7 @@
                         <x-ui.input label="Email do dono" type="email" wire:model="novaEmail" :error="$errors->first('novaEmail')" />
                         <x-ui.input label="Nome do dono (opcional)" wire:model="novaNome" :error="$errors->first('novaNome')" />
                     </div>
+                    <x-ui.input label="Palavra-passe inicial (opcional)" wire:model="novaPassword" autocomplete="off" hint="Pelo menos 8 caracteres. Em branco, é criada uma ao acaso e mostrada no fim. Não se aplica a um utilizador que já exista." :error="$errors->first('novaPassword')" />
                     <x-ui.textarea label="Pacote de arranque (opcional)" wire:model="novaPacote" rows="4" placeholder='{"fat": {...}, "clientes": [...], "artigos": [...]}' hint="JSON com os dados da empresa, logótipo, clientes, serviços e numeração. Em branco, a conta nasce vazia e o dono preenche nas Configurações." :error="$errors->first('novaPacote')"></x-ui.textarea>
                     <div class="linha-accoes">
                         <x-ui.button size="sm" variant="ghost" wire:click="$set('novaAberta', false)">Cancelar</x-ui.button>

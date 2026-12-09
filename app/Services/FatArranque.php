@@ -41,16 +41,17 @@ class FatArranque
      * @param  array<string, mixed>  $pacote  the decoded starter pack (may be empty)
      * @return array{conta: Conta, user: User, password: ?string} password is null when the user already existed
      */
-    public function criar(string $empresa, string $emailDono, string $nomeDono, array $pacote = []): array
+    public function criar(string $empresa, string $emailDono, string $nomeDono, array $pacote = [], ?string $passwordInicial = null): array
     {
         $pacote = $this->validar($pacote);
 
-        return DB::transaction(function () use ($empresa, $emailDono, $nomeDono, $pacote): array {
+        return DB::transaction(function () use ($empresa, $emailDono, $nomeDono, $pacote, $passwordInicial): array {
             $user = User::query()->where('email', $emailDono)->first();
             $password = null;
 
             if (! $user) {
-                $password = Str::password(14, symbols: false);
+                // The one the super-admin chose, or a generated one. An existing user always keeps theirs.
+                $password = filled($passwordInicial) ? $passwordInicial : Str::password(14, symbols: false);
                 $user = User::create(['name' => $nomeDono ?: $empresa, 'email' => $emailDono, 'password' => $password]);
                 // Created by the super-admin for a known person: no confirmation email to wait for.
                 $user->forceFill(['email_verified_at' => Carbon::now()])->save();

@@ -37,6 +37,9 @@ class Contas extends Component
 
     public string $novaNome = '';
 
+    /** Optional first password for a new owner; blank = a generated one. */
+    public string $novaPassword = '';
+
     /** Optional starter pack, pasted as JSON (FatArranque::chaves()). */
     public string $novaPacote = '';
 
@@ -53,7 +56,7 @@ class Contas extends Component
     public function abrirNova(): void
     {
         $this->resetErrorBag();
-        $this->reset(['novaEmpresa', 'novaEmail', 'novaNome', 'novaPacote', 'criada']);
+        $this->reset(['novaEmpresa', 'novaEmail', 'novaNome', 'novaPassword', 'novaPacote', 'criada']);
         $this->novaAberta = true;
     }
 
@@ -67,8 +70,9 @@ class Contas extends Component
             'novaEmpresa' => ['required', 'string', 'max:120'],
             'novaEmail' => ['required', 'email', 'max:255'],
             'novaNome' => ['nullable', 'string', 'max:120'],
+            'novaPassword' => ['nullable', 'string', 'min:8', 'max:100'],
             'novaPacote' => ['nullable', 'string', 'max:4000000'],
-        ], [], ['novaEmpresa' => 'nome da empresa', 'novaEmail' => 'email do dono', 'novaNome' => 'nome do dono', 'novaPacote' => 'pacote de arranque']);
+        ], [], ['novaEmpresa' => 'nome da empresa', 'novaEmail' => 'email do dono', 'novaNome' => 'nome do dono', 'novaPassword' => 'palavra-passe', 'novaPacote' => 'pacote de arranque']);
 
         $pacote = [];
         if (trim($this->novaPacote) !== '') {
@@ -81,7 +85,7 @@ class Contas extends Component
         }
 
         try {
-            $r = app(FatArranque::class)->criar(trim($dados['novaEmpresa']), mb_strtolower(trim($dados['novaEmail'])), trim((string) $dados['novaNome']), $pacote);
+            $r = app(FatArranque::class)->criar(trim($dados['novaEmpresa']), mb_strtolower(trim($dados['novaEmail'])), trim((string) $dados['novaNome']), $pacote, $dados['novaPassword'] ?: null);
         } catch (QueryException) {
             $this->addError('novaEmpresa', 'Falta actualizar a base de dados: Visão geral → Estado do sistema → "Actualizar a base de dados".');
 
@@ -93,7 +97,7 @@ class Contas extends Component
         }
 
         ActividadeAdmin::registar('conta.criada_faturacao', 'conta:'.$r['conta']->id, $r['conta']->nome.' para '.$r['user']->email);
-        $this->novaPacote = '';
+        $this->novaPacote = $this->novaPassword = '';
         $this->criada = ['conta' => $r['conta']->nome, 'contaId' => $r['conta']->id, 'email' => $r['user']->email, 'password' => $r['password']];
         unset($this->contas);
     }
