@@ -32,7 +32,7 @@ return new class extends Migration
                 ['fat_documentos' => 10, 'fat_clientes' => 10, 'membros' => 1, 'fat_email' => false, 'fat_email_proprio' => false, 'fat_dominio' => false]],
             ['fat-plus', 'Faturação Plus', 'Faturas sem limite, enviadas por email ao cliente.', 750, 7500,
                 ['fat_documentos' => null, 'fat_clientes' => null, 'membros' => 3, 'fat_email' => true, 'fat_email_proprio' => false, 'fat_dominio' => false]],
-            ['fat-pro', 'Faturação Pro', 'Com o domínio e o email da tua empresa.', 3000, 30000,
+            ['fat-pro', 'Faturação Pro', 'Com o domínio e o email da tua empresa.', 1500, 15000,
                 ['fat_documentos' => null, 'fat_clientes' => null, 'membros' => 10, 'fat_email' => true, 'fat_email_proprio' => true, 'fat_dominio' => true]],
         ];
 

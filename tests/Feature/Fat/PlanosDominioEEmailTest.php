@@ -72,7 +72,7 @@ class PlanosDominioEEmailTest extends TestCase
 
         $this->assertSame(['fat-gratis', 'fat-plus', 'fat-pro'], $planos->keys()->all());
         $this->assertSame(['750.00', '7500.00'], [$planos['fat-plus']->preco_mensal, $planos['fat-plus']->preco_anual]);
-        $this->assertSame(['3000.00', '30000.00'], [$planos['fat-pro']->preco_mensal, $planos['fat-pro']->preco_anual]);
+        $this->assertSame(['1500.00', '15000.00'], [$planos['fat-pro']->preco_mensal, $planos['fat-pro']->preco_anual]);
         $this->assertTrue($planos['fat-gratis']->gratuito());
         $this->assertSame(Conta::TIPO_ASSINATURAS, Plano::query()->where('slug', 'pro')->sole()->tipo, 'the existing plans stay as they were');
     }
