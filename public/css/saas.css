@@ -251,3 +251,29 @@ a.auth-card__brand { text-decoration: none; }
   .fat-barra-total { position: static; }
   .fat-barra-total > .btn { width: 100%; justify-content: center; }
 }
+
+/* Invoicing panel charts. The monthly bars reuse .bar-chart from pessoal.css. */
+.bar-chart__bar--fat, .chart-legend__swatch--fat { background: var(--accent); }
+.fat-pagina .bar-chart__tip b { white-space: nowrap; }
+.fat-grafico-accoes { display: flex; align-items: center; justify-content: flex-end; gap: 14px; flex-wrap: wrap; }
+.fat-duas-colunas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.fat-barras { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.fat-barras__topo { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.fat-barras__nome { min-width: 0; font-size: var(--text-sm); color: var(--text-strong); overflow-wrap: anywhere; }
+.fat-barras__valor { flex: 0 0 auto; font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-strong); white-space: nowrap; }
+.fat-barras__trilho { height: 8px; margin: 6px 0 4px; border-radius: 99px; background: var(--surface-sunken); overflow: hidden; }
+.fat-barras__barra { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.fat-barras__barra--ok { background: var(--chart-in); }
+.fat-barras__barra--aviso { background: var(--status-due-fg); }
+.fat-barras__barra--perigo { background: var(--chart-out); }
+.fat-barras__nota { font-size: var(--text-xs); color: var(--text-muted); }
+@media (max-width: 900px) { .fat-duas-colunas { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) {
+  .fat-pagina .bar-chart { height: 200px; padding-left: 40px; }
+  .fat-pagina .bar-chart__grid { left: 40px; }
+  .fat-pagina .bar-chart__x { font-size: 10px; }
+  .fat-pagina .bar-chart__tip { min-width: 200px; }
+  .fat-grafico-accoes { justify-content: space-between; width: 100%; }
+  .fat-pagina .card__header { flex-wrap: wrap; }
+  .fat-pagina .card__header-text { flex: 1 1 180px; }
+}

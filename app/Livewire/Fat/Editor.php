@@ -116,6 +116,12 @@ class Editor extends Component
                 'motivo_isencao' => (string) $l->motivo_isencao,
             ])->all();
 
+            // Just issued for a client with an email: open the dialog ready to send.
+            if ((int) session('fat_enviar') === $documento->id && $documento->emitido()) {
+                session()->forget('fat_enviar');
+                $this->abrirEmail();
+            }
+
             return;
         }
 
@@ -319,6 +325,11 @@ class Editor extends Component
             $this->addError('geral', $e->getMessage());
 
             return;
+        }
+
+        // With the client's email on file, the next screen opens ready to send it.
+        if (filled($doc->cliente?->email)) {
+            session()->flash('fat_enviar', $doc->id);
         }
 
         session()->flash('toast', ['title' => FatDocumento::TIPOS[$doc->tipo][0].' emitida', 'body' => $doc->referencia().' para '.$doc->cliente_nome]);

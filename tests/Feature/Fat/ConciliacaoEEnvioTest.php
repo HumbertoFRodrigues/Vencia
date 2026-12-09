@@ -5,6 +5,7 @@ namespace Tests\Feature\Fat;
 use App\Livewire\Fat\Conciliacao;
 use App\Livewire\Fat\Documentos;
 use App\Livewire\Fat\Editor;
+use App\Livewire\Fat\Painel;
 use App\Livewire\Fat\ReciboNovo;
 use App\Mail\FatDocumentoMail;
 use App\Models\Configuracao;
@@ -199,5 +200,64 @@ class ConciliacaoEEnvioTest extends TestCase
 
         Livewire::test(Editor::class, ['documento' => $rascunho])->call('abrirEmail')->assertForbidden();
         Mail::assertNothingSent();
+    }
+
+    public function test_issuing_for_a_client_with_an_email_opens_the_send_dialog_once(): void
+    {
+        $this->cliente->update(['email' => 'financeiro@rovuma.co.mz']);
+
+        Livewire::test(Editor::class, ['tipo' => FatDocumento::FATURA])
+            ->set('clienteId', (string) $this->cliente->id)
+            ->set('linhas.0.descricao', 'Inspecção')->set('linhas.0.preco', '100')
+            ->call('emitir')->assertHasNoErrors()->assertRedirect();
+
+        $fatura = FatDocumento::query()->sole();
+
+        Livewire::test(Editor::class, ['documento' => $fatura])
+            ->assertSet('dialogoEmail', true)->assertSet('emailPara', 'financeiro@rovuma.co.mz');
+        Livewire::test(Editor::class, ['documento' => $fatura])->assertSet('dialogoEmail', false);
+    }
+
+    public function test_issuing_for_a_client_without_an_email_does_not_open_the_send_dialog(): void
+    {
+        Livewire::test(Editor::class, ['tipo' => FatDocumento::FATURA])
+            ->set('clienteId', (string) $this->cliente->id)
+            ->set('linhas.0.descricao', 'Inspecção')->set('linhas.0.preco', '100')
+            ->call('emitir')->assertHasNoErrors()->assertRedirect();
+
+        Livewire::test(Editor::class, ['documento' => FatDocumento::query()->sole()])->assertSet('dialogoEmail', false);
+    }
+
+    public function test_the_panel_charts_the_year_by_month_ageing_and_top_clients(): void
+    {
+        Carbon::setTestNow('2026-06-20');
+        $outro = FatCliente::create(['nome' => 'Armazéns Zambeze Lda']);
+
+        $paga = $this->fatura(1000, '2026-02-10');                 // 1 160,00
+        $this->fatura(500, '2026-02-15', $outro);                  //   580,00
+        $velha = $this->fatura(2000, '2026-03-01');                // 2 320,00, due long ago
+        $velha->forceFill(['vencimento' => '2026-03-31'])->save();
+        $this->fatura(100, '2025-11-05');                          // another year
+
+        app(FatDocumentos::class)->emitirRecibo($this->cliente, ['data' => '2026-03-05', 'moeda' => 'MZN'], [$paga->id => 1160]);
+
+        $painel = Livewire::test(Painel::class);
+        $serie = $painel->viewData('serie');
+
+        $this->assertSame([1740.0, 0.0], [$serie[1]['faturado'], $serie[1]['recebido']]);
+        $this->assertSame([2320.0, 1160.0], [$serie[2]['faturado'], $serie[2]['recebido']]);
+        $this->assertSame(4060.0, $painel->viewData('faturadoAno'));
+        $this->assertTrue($serie[6]['futuro']);
+        $this->assertFalse($serie[5]['futuro']);
+
+        $this->assertSame(['Transportes Rovuma Lda', 3480.0], [$painel->viewData('topClientes')[0]['nome'], $painel->viewData('topClientes')[0]['valor']]);
+        $this->assertSame(2320.0, $painel->viewData('antiguidade')['mais']['valor']);
+        $this->assertSame(2, $painel->viewData('antiguidade')['prazo']['n']);
+
+        $painel->assertSee('Faturado e recebido em 2026')->assertSee('Vencido há mais de 60 dias')
+            ->call('mudarAno', -1)->assertSee('Faturado e recebido em 2025')->assertSet('ano', 2025)
+            ->call('mudarAno', 1)->assertSet('ano', 0);
+
+        Carbon::setTestNow();
     }
 }
