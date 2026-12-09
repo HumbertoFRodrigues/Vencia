@@ -45,6 +45,8 @@ class Actividade extends Component
         'plataforma.copia' => 'Cópia de segurança',
         'plataforma.mpesa' => 'M-Pesa automático',
         'plataforma.anuncios' => 'Anúncios (AdSense)',
+        'plataforma.base_de_dados' => 'Base de dados actualizada',
+        'conta.tipo' => 'Tipo de conta mudado',
     ];
 
     public function render()

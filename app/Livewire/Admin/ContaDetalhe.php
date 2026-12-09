@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\DadosDaConta;
 use App\Services\Equipa as EquipaService;
 use App\Services\Faturacao;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
@@ -37,6 +38,8 @@ class ContaDetalhe extends Component
 
     public string $nome = '';
 
+    public string $tipo = Conta::TIPO_ASSINATURAS;
+
     public string $novoMembroEmail = '';
 
     public string $novoMembroPapel = 'gestor';
@@ -45,6 +48,7 @@ class ContaDetalhe extends Component
     {
         $this->contaId = $conta->id;
         $this->nome = $conta->nome;
+        $this->tipo = $conta->tipo ?: Conta::TIPO_ASSINATURAS;
         $this->planoId = (string) $conta->plano_id;
         $this->planoAte = $conta->plano_ate?->toDateString() ?? '';
     }
@@ -74,6 +78,28 @@ class ContaDetalhe extends Component
 
         ActividadeAdmin::registar('conta.plano', 'conta:'.$conta->id, $plano->nome.($ate && ! $plano->gratuito() ? ' até '.$ate->format('d/m/Y') : ' sem data de fim'));
         $this->dispatch('toast', title: 'Plano actualizado', body: $conta->nome.' — '.$plano->nome, tone: 'success');
+    }
+
+    /**
+     * What the conta's Empresa area is: subscriptions with renewals, or
+     * invoicing. Changing it deletes nothing: each type keeps its own data
+     * and the other one is simply not shown.
+     */
+    public function guardarTipo(): void
+    {
+        $this->validate(['tipo' => ['required', Rule::in(array_keys(Conta::TIPOS))]], [], ['tipo' => 'tipo de conta']);
+        $conta = $this->conta();
+
+        try {
+            $conta->forceFill(['tipo' => $this->tipo])->save();
+        } catch (QueryException) {
+            $this->dispatch('toast', title: 'Falta actualizar a base de dados', body: 'Em Visão geral → Estado do sistema, clica em "Actualizar a base de dados" e tenta de novo.', tone: 'warning');
+
+            return;
+        }
+
+        ActividadeAdmin::registar('conta.tipo', 'conta:'.$conta->id, Conta::TIPOS[$this->tipo]);
+        $this->dispatch('toast', title: 'Tipo de conta actualizado', body: $conta->nome.' — '.Conta::TIPOS[$this->tipo], tone: 'success');
     }
 
     public function guardarNome(): void

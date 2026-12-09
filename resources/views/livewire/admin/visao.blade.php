@@ -24,6 +24,11 @@
                         <span class="lista-simples__titulo">{{ $linha['titulo'] }}</span>
                         <span class="lista-simples__meta" style="white-space:normal">{{ $linha['detalhe'] }}</span>
                     </div>
+                    @if(! empty($linha['accao']))
+                        <div class="lista-simples__accoes">
+                            <x-ui.button size="sm" variant="primary" wire:click="{{ $linha['accao']['metodo'] }}" wire:confirm="Actualizar a base de dados agora? Faz primeiro uma cópia de segurança em Plataforma.">{{ $linha['accao']['texto'] }}</x-ui.button>
+                        </div>
+                    @endif
                 </li>
             @endforeach
         </ul>

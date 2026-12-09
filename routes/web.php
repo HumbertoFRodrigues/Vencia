@@ -8,11 +8,13 @@ use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\Auth\VerificacaoEmailController;
 use App\Http\Controllers\ContaController;
 use App\Http\Controllers\ConviteController;
+use App\Http\Controllers\FatPdfController;
 use App\Http\Controllers\FaturaController;
 use App\Http\Controllers\ImplantacaoController;
 use App\Http\Controllers\ReciboController;
 use App\Http\Controllers\SuporteController;
 use App\Http\Middleware\ActualizarEstadosDoDia;
+use App\Http\Middleware\AreaDaConta;
 use App\Http\Middleware\DefinirConta;
 use App\Livewire\Admin\Actividade as AdminActividade;
 use App\Livewire\Admin\ContaDetalhe as AdminContaDetalhe;
@@ -29,6 +31,14 @@ use App\Livewire\Conta\Equipa as ContaEquipa;
 use App\Livewire\Conta\Perfil as ContaPerfil;
 use App\Livewire\Conta\Plano as ContaPlano;
 use App\Livewire\Dashboard;
+use App\Livewire\Fat\Artigos as FatArtigos;
+use App\Livewire\Fat\Clientes as FatClientes;
+use App\Livewire\Fat\Configuracoes as FatConfiguracoes;
+use App\Livewire\Fat\Documentos as FatDocumentosLista;
+use App\Livewire\Fat\Editor as FatEditor;
+use App\Livewire\Fat\EmAberto as FatEmAberto;
+use App\Livewire\Fat\Painel as FatPainel;
+use App\Livewire\Fat\ReciboNovo as FatReciboNovo;
 use App\Livewire\Financas\FinancasIndex;
 use App\Livewire\Historico\HistoricoIndex;
 use App\Livewire\Pagamentos\PagamentosIndex;
@@ -119,7 +129,8 @@ Route::middleware(['auth', 'verified', DefinirConta::class])->group(function () 
     Route::get('/faturas/{fatura}/recibo', [FaturaController::class, 'recibo'])->name('faturas.recibo');
 });
 
-Route::middleware(['auth', 'verified', DefinirConta::class, ActualizarEstadosDoDia::class])->group(function () {
+// The Empresa area of a subscriptions conta (the default type). An invoicing conta is sent to /faturacao instead.
+Route::middleware(['auth', 'verified', DefinirConta::class, AreaDaConta::class.':assinaturas', ActualizarEstadosDoDia::class])->group(function () {
     Route::get('/painel', Dashboard::class)->name('dashboard');
 
     Route::get('/clientes', ClientesIndex::class)->name('clientes.index');
@@ -135,7 +146,31 @@ Route::middleware(['auth', 'verified', DefinirConta::class, ActualizarEstadosDoD
     Route::get('/vencimentos', VencimentosIndex::class)->name('vencimentos.index');
     Route::get('/historico', HistoricoIndex::class)->middleware('can:gerir-negocio')->name('historico.index');
     Route::get('/configuracoes', ConfiguracoesIndex::class)->middleware('can:gerir-negocio')->name('configuracoes.index');
+});
 
+// The Empresa area of an invoicing conta: clients, catalogue, invoices, pro formas and receipts (App\Livewire\Fat).
+Route::middleware(['auth', 'verified', DefinirConta::class, AreaDaConta::class.':faturacao'])->prefix('faturacao')->name('fat.')->group(function () {
+    Route::get('/', FatPainel::class)->name('painel');
+
+    Route::get('/faturas', FatDocumentosLista::class)->defaults('tipo', 'FA')->name('faturas');
+    Route::get('/faturas/nova', FatEditor::class)->defaults('tipo', 'FA')->name('faturas.nova');
+    Route::get('/proformas', FatDocumentosLista::class)->defaults('tipo', 'PF')->name('proformas');
+    Route::get('/proformas/nova', FatEditor::class)->defaults('tipo', 'PF')->name('proformas.nova');
+    Route::get('/recibos', FatDocumentosLista::class)->defaults('tipo', 'RC')->name('recibos');
+    Route::get('/recibos/novo', FatReciboNovo::class)->name('recibos.novo');
+
+    Route::get('/documentos/{documento}', FatEditor::class)->name('documentos.ver');
+    Route::get('/documentos/{documento}/pdf', [FatPdfController::class, 'documento'])->name('documentos.pdf');
+
+    Route::get('/clientes', FatClientes::class)->name('clientes');
+    Route::get('/clientes/{cliente}/extrato', [FatPdfController::class, 'extrato'])->name('clientes.extrato');
+    Route::get('/servicos', FatArtigos::class)->name('artigos');
+    Route::get('/em-aberto', FatEmAberto::class)->name('em-aberto');
+    Route::get('/configuracoes', FatConfiguracoes::class)->middleware('can:gerir-negocio')->name('configuracoes');
+});
+
+// Shared by both types of conta: plan, team, profile and each person's private panel.
+Route::middleware(['auth', 'verified', DefinirConta::class, ActualizarEstadosDoDia::class])->group(function () {
     Route::get('/conta/plano', ContaPlano::class)->middleware('can:gerir-conta')->name('conta.plano');
     Route::get('/conta/equipa', ContaEquipa::class)->middleware('can:gerir-conta')->name('conta.equipa');
     Route::get('/conta/perfil', ContaPerfil::class)->name('conta.perfil');

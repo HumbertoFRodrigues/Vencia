@@ -4,9 +4,11 @@ namespace App\Providers;
 
 use App\Contracts\GatewayPagamento;
 use App\Enums\Papel;
+use App\Http\Middleware\AreaDaConta;
 use App\Http\Middleware\DefinirConta;
 use App\Mail\TransporteBrevo;
 use App\Mail\TransportePhpMail;
+use App\Models\FatDocumento;
 use App\Models\Fatura;
 use App\Models\User;
 use App\Services\FinancasPessoais;
@@ -80,7 +82,7 @@ class AppServiceProvider extends ServiceProvider
         Mail::extend('brevo', fn (array $config) => new TransporteBrevo((string) ($config['key'] ?? '')));
 
         // Livewire's update requests re-run these from the page's route, so a blocked user or a suspended conta is stopped there too.
-        Livewire::addPersistentMiddleware([DefinirConta::class, EnsureEmailIsVerified::class]);
+        Livewire::addPersistentMiddleware([DefinirConta::class, EnsureEmailIsVerified::class, AreaDaConta::class]);
 
         // Sidebar nav items + "a vencer"/"a receber" badges, shared with every
         // page rendered through layouts.app. Kept as a lightweight composer
@@ -112,6 +114,21 @@ class AppServiceProvider extends ServiceProvider
                     ['grupo' => 'Planear', 'id' => 'saldos', 'label' => 'Saldos e metas', 'icon' => 'piggy-bank', 'route' => 'pessoal.saldos'],
                     ['grupo' => 'Planear', 'id' => 'analise', 'label' => 'Análise', 'icon' => 'chart-line', 'route' => 'pessoal.analise'],
                 ];
+            } elseif (ContaActual::get()?->faturacao()) {
+                // An invoicing conta: its own Empresa menu (App\Livewire\Fat).
+                $definitions = [
+                    ['grupo' => 'Dia a dia', 'id' => 'fat-painel', 'label' => 'Painel', 'icon' => 'layout-dashboard', 'route' => 'fat.painel'],
+                    ['grupo' => 'Dia a dia', 'id' => 'fat-faturas', 'label' => 'Faturas', 'icon' => 'file-text', 'route' => 'fat.faturas'],
+                    ['grupo' => 'Dia a dia', 'id' => 'fat-proformas', 'label' => 'Pro formas', 'icon' => 'file-spreadsheet', 'route' => 'fat.proformas'],
+                    ['grupo' => 'Dia a dia', 'id' => 'fat-recibos', 'label' => 'Recibos', 'icon' => 'receipt', 'route' => 'fat.recibos'],
+                    ['grupo' => 'Dia a dia', 'id' => 'fat-em-aberto', 'label' => 'Por receber', 'icon' => 'hand-coins', 'route' => 'fat.em-aberto'],
+                    ['grupo' => 'Cadastros', 'id' => 'fat-clientes', 'label' => 'Clientes', 'icon' => 'users', 'route' => 'fat.clientes'],
+                    ['grupo' => 'Cadastros', 'id' => 'fat-artigos', 'label' => 'Serviços', 'icon' => 'package', 'route' => 'fat.artigos'],
+                    ['grupo' => 'A tua empresa', 'id' => 'equipa', 'label' => 'Equipa', 'icon' => 'user-plus', 'route' => 'conta.equipa', 'can' => 'gerir-conta'],
+                    ['grupo' => 'A tua empresa', 'id' => 'plano', 'label' => 'Plano', 'icon' => 'credit-card', 'route' => 'conta.plano', 'can' => 'gerir-conta'],
+                    ['grupo' => 'A tua empresa', 'id' => 'fat-configuracoes', 'label' => 'Configurações', 'icon' => 'settings', 'route' => 'fat.configuracoes', 'can' => 'gerir-negocio'],
+                ];
+                $definitions = array_values(array_filter($definitions, fn (array $item) => ! isset($item['can']) || Gate::allows($item['can'])));
             } else {
                 $totais = app(Totais::class)->calcular();
 
@@ -134,16 +151,24 @@ class AppServiceProvider extends ServiceProvider
             $navItems = array_map(function (array $item) use (&$navActive): array {
                 $item['href'] = Route::has($item['route']) ? route($item['route']) : '#';
 
-                if (Route::has($item['route']) && request()->routeIs($item['route'])) {
+                // "fat.faturas" also lights up for "fat.faturas.nova".
+                if (Route::has($item['route']) && request()->routeIs($item['route'], $item['route'].'.*')) {
                     $navActive = $item['id'];
                 }
 
                 return $item;
             }, $definitions);
 
+            // An open document lights up the list of its own type.
+            $aberto = request()->route('documento');
+            if ($aberto instanceof FatDocumento) {
+                $navActive = ['FA' => 'fat-faturas', 'PF' => 'fat-proformas', 'RC' => 'fat-recibos'][$aberto->tipo] ?? $navActive;
+            }
+
             $view->with([
                 'navItems' => $navItems,
                 'navActive' => $navActive,
+                'contaFaturacao' => (bool) ContaActual::get()?->faturacao(),
                 'painel' => $painel,
                 'avisoPlano' => $painel === 'empresa' ? $this->avisoPlano() : null,
             ]);

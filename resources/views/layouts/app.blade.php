@@ -53,12 +53,12 @@
     <div class="app-shell">
         <x-ui.sidebar-nav id="menu-principal" :items="$navItems" :active="$navActive">
             <x-slot:switcher><x-ui.panel-switch :active="$painel" /></x-slot:switcher>
-            <x-slot:footer>{{ match ($painel) { 'pessoal' => 'Painel privado — só tu vês', 'admin' => 'Administração da plataforma', default => 'Verificação diária às 07:00' } }}</x-slot:footer>
+            <x-slot:footer>{{ match ($painel) { 'pessoal' => 'Painel privado — só tu vês', 'admin' => 'Administração da plataforma', default => $contaFaturacao ? 'Faturação' : 'Verificação diária às 07:00' } }}</x-slot:footer>
         </x-ui.sidebar-nav>
         <div class="nav-scrim" data-nav-close aria-hidden="true"></div>
 
         <div class="app-shell__main">
-            <x-ui.top-bar :search="$painel === 'empresa'" :bell="$painel === 'empresa'" />
+            <x-ui.top-bar :search="$painel === 'empresa' && ! $contaFaturacao" :bell="$painel === 'empresa' && ! $contaFaturacao" />
 
             <main class="app-shell__content">
                 <div class="app-shell__content-inner">
@@ -92,6 +92,26 @@
     </div>
 
     <livewire:shared.toast-host />
+
+    {{-- Numbers typed the Portuguese way ("1.234,50") or with a dot, read and
+         shown the same way in the browser as App\Support\Valor does on the
+         server. Used by the invoicing pages to total up while typing. --}}
+    <script data-navigate-once>
+        window.venciaNumeros = {
+            num: function (v) {
+                var t = String(v == null ? '' : v).replace(/[\s ]/g, '');
+                if (t.indexOf(',') !== -1) t = t.replace(/\./g, '').replace(',', '.');
+                else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
+                var n = parseFloat(t);
+                return isFinite(n) ? n : 0;
+            },
+            r2: function (n) { return Math.round((n + Number.EPSILON) * 100) / 100; },
+            fmt: function (n) {
+                var s = Math.abs(n).toFixed(2).split('.');
+                return (n < 0 ? '-' : '') + s[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + s[1];
+            },
+        };
+    </script>
 
     {{-- Inactivity: after config('session.inactividade') minutes without
          using the app the session ends (TerminarSessaoInactiva on the

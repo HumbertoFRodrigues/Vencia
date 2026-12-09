@@ -22,6 +22,13 @@ class Conta extends Model
 
     public const SUSPENSA = 'suspensa';
 
+    /** What the Empresa area is for: recurring services with renewals (the default), or issuing invoices. */
+    public const TIPO_ASSINATURAS = 'assinaturas';
+
+    public const TIPO_FATURACAO = 'faturacao';
+
+    public const TIPOS = [self::TIPO_ASSINATURAS => 'Assinaturas e renovações', self::TIPO_FATURACAO => 'Faturação'];
+
     protected $table = 'contas';
 
     protected $fillable = ['nome', 'estado', 'motivo_suspensao', 'plano_id', 'plano_ate', 'em_teste', 'proximo_recibo', 'avisos_plano'];
@@ -76,6 +83,12 @@ class Conta extends Model
     public function pagamentos(): HasMany
     {
         return $this->hasMany(Pagamento::class)->withoutGlobalScope('conta');
+    }
+
+    /** An invoicing conta: its Empresa area is the fat_* module (App\Livewire\Fat). The type is set by the super-admin. */
+    public function faturacao(): bool
+    {
+        return $this->tipo === self::TIPO_FATURACAO;
     }
 
     public function suspensa(): bool

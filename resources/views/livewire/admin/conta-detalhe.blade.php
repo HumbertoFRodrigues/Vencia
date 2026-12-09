@@ -61,6 +61,13 @@
                 </form>
             </x-ui.card>
 
+            <x-ui.card title="Tipo de conta" subtitle="O que a área Empresa desta conta faz. Mudar não apaga nada: cada tipo guarda os seus dados.">
+                <form wire:submit="guardarTipo" class="pilha pilha--12">
+                    <x-ui.select wire:model="tipo" aria-label="Tipo de conta" :options="collect(\App\Models\Conta::TIPOS)->map(fn ($n, $k) => ['value' => $k, 'label' => $n])->values()->all()" hint="Assinaturas: serviços com renovação e lembretes. Faturação: clientes, serviços, faturas, pro formas e recibos numerados." />
+                    <div class="linha-accoes"><x-ui.button type="submit" size="sm">Guardar tipo</x-ui.button></div>
+                </form>
+            </x-ui.card>
+
             <x-ui.card title="Plano (manual)" subtitle="Para ofertas, acertos ou pagamentos recebidos fora da app. Em branco = sem data de fim.">
                 <div class="pilha pilha--12">
                     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
